@@ -1,0 +1,20 @@
+{
+  "name": "icon-mekuri-app",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "dev:desktop": "npm run dev -w @icon-mekuri/desktop",
+    "dev:worker": "npm run dev -w @icon-mekuri/worker",
+    "typecheck": "npm run typecheck --workspaces",
+    "build": "npm run build --workspaces",
+    "start:desktop": "npm run start -w @icon-mekuri/desktop"
+  },
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}

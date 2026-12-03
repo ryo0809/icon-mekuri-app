@@ -1,0 +1,32 @@
+# アイコンめくりの開発ガイド
+
+作業開始時に [REQUIREMENTS.md](REQUIREMENTS.md) と対象Issueの受け入れ条件を読む。アプリはユーザーごとのカレンダーを扱い、Cloudflareの無料枠で動かす。起動コマンドと設定名は [README.md](README.md) が基準。
+
+## クリーンアーキテクチャ
+
+依存は外側から内側に向ける。デスクトップのローカルプレビューが最初の実装例。
+
+| 場所 | 責務 |
+|---|---|
+| `apps/desktop/src/domain` | フレームワークに依存しない規則。画像形式はバイト列で識別する。 |
+| `apps/desktop/src/application` | ユースケースと、それが必要とする操作の型。プレビューは `PreviewSource` を介して検査済みの形式で画像を開く。 |
+| `apps/desktop/src/adapters` | ユースケースが定義した型をブラウザのFile、Image、Blob URLで実装する。 |
+| `apps/desktop/src/ui` | Reactで操作・結果・エラーを表示し、ユーザー操作を注入されたユースケースに渡す。 |
+| `apps/desktop/src/main.tsx` | アダプターとユースケースを組み立てて画面に渡す。 |
+| `apps/desktop/electron` | ウィンドウとOSのライフサイクルを扱う。 |
+| `apps/worker/src/index.ts` | HTTPからの入口。現段階の疎通応答はここで完結する。 |
+
+ドメインとアプリケーション層はNode.js、DOM、Electron、React、CloudflareのAPIから独立させる。`tsconfig.core.json` はこの2層を標準のECMAScript型だけで検査する。将来の承認・予約ルールは内側に置き、D1・KV・Slack・Workers AIはユースケースが必要とするポートの外部実装としてWorkerの入口で組み合わせる。実際に使う機能に合わせてポートを定義する。
+
+## Electronと個人データ
+
+レンダラーはサンドボックスとコンテキスト分離を有効にし、Node連携を無効にする。現段階のファイル操作は利用者が選んだファイルのプレビューだけで、ブラウザ標準のファイル選択で足りる。将来ネイティブ操作が必要になったときは、用途ごとの最小限のIPCとメイン側の入力検証を追加する。
+
+画像を切り替えたり画面を閉じたりした際にBlob URLを解放する。Electronのメインモジュールでは `app.whenReady()` をトップレベルawaitで待つと初期化が停止するため、準備完了後の処理をコールバックに登録する。Slack・Googleの秘密値と個人トークンはWorker側で扱う。
+
+## 変更後の確認
+
+1. ルートで `npm run typecheck` と `npm run build` を実行する。
+2. デスクトップを変更した場合は `npm run smoke -w @icon-mekuri/desktop` でビルド済みの画面を確認する。
+3. Workerを変更した場合は `npm run dev:worker` で起動し、該当するHTTP応答を確認する。開発基盤の確認は `GET /health` で行う。
+4. 依存関係の向き、検証方法、運用上の前提が変わったら、同じ変更でこのガイドとREADMEの該当箇所を更新する。
