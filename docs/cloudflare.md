@@ -47,11 +47,11 @@ npx wrangler d1 migrations apply DB --remote --config wrangler.production.jsonc
 npx wrangler deploy --config wrangler.production.jsonc
 ```
 
-5. 配備時に表示されるWorkerのURLの `/health` を開き、200と `{"status":"ok"}` を確認する。SQLite版Durable Objectsのクラスは初回デプロイ時の `new_sqlite_classes` で登録される。現在の公開APIはヘルスチェックのみ。
+5. 配備時に表示されるWorkerのURLの `/health` を開き、200と `{"status":"ok"}` を確認する。SQLite版Durable Objectsのクラスは初回デプロイ時の `new_sqlite_classes` で登録される。Googleログインを有効にするには[認証の設定手順](google-login.md)に従う。
 
 ## 秘密値の置き場所
 
-上記のヘルスチェックとローカルテストには秘密値の登録は不要。Googleログイン・Slack連携の実装時に、次の名前でWorker側に設定する。
+上記のヘルスチェックとローカルテストには秘密値の登録は不要。Googleログインと後続のSlack連携には、次の名前でWorker側に設定する。
 
 | 用途 | 設定名 |
 |---|---|
