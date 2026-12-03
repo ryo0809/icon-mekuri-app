@@ -1,0 +1,233 @@
+[
+  {
+    "key": "source",
+    "utc": "2026-12-03T17:00:36Z",
+    "neurons": 104.2,
+    "elapsedMs": 4388,
+    "sha256": "178d7ac9c8a554e1a4c2f8469de3013cd4479a7fd147d193c63a51cba7955fb1"
+  },
+  {
+    "key": "01",
+    "utc": "2026-12-03T17:00:40Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 3875,
+    "sha256": "e79de59dcb2bb775b4eaf823fe09c0cda5d033d7764c77fbd397e8cd9ffff0cf"
+  },
+  {
+    "key": "02",
+    "utc": "2026-12-03T17:00:45Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 4894,
+    "sha256": "413b59a9bc0931830aba6126d51828df0fb827efdd86eb14e341e3e7df9a8bf1"
+  },
+  {
+    "key": "03",
+    "utc": "2026-12-03T17:00:49Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 3622,
+    "sha256": "3e6b6f30b049571fbb7f530d69b80e505f3cc6a4b719ed757c2b4435b8fd0972"
+  },
+  {
+    "key": "04",
+    "utc": "2026-12-03T17:00:53Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 4198,
+    "sha256": "5908beebdfe3866c271a9f99f5505e7b4d5fdf5a793a481a27ce5795d4f472b1"
+  },
+  {
+    "key": "05",
+    "utc": "2026-12-03T17:00:56Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 3166,
+    "sha256": "730fe836b551be6dd779ae287c308d60a507455396c9e6e0bf3f8d5b92d9a647"
+  },
+  {
+    "key": "06",
+    "utc": "2026-12-03T17:00:59Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 3113,
+    "sha256": "9b1e49ced132815db5e2277d283cfb921c291471df6f896310ea606de125dd10"
+  },
+  {
+    "key": "07",
+    "utc": "2026-12-03T17:01:03Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 3659,
+    "sha256": "6fc89ead788380c4668ea9426606ad22b31978d27cb669e0396ffb4a50f9647b"
+  },
+  {
+    "key": "08",
+    "utc": "2026-12-03T17:01:07Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 4176,
+    "sha256": "c0566e6247fb6d3856b7d61908c1f63f2c5fcd83e3d881bc7d256e97aeb4d132"
+  },
+  {
+    "key": "09",
+    "utc": "2026-12-03T17:01:11Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 4055,
+    "sha256": "caf896d4794ba9a9bb27fa25805eaca33d8aed9751f523e44943af73c1138da4"
+  },
+  {
+    "key": "10",
+    "utc": "2026-12-03T17:01:15Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 4475,
+    "sha256": "4dc4e5762365cf68270d28c6977ed7589d15694262ce1f4be7f8df87986d268d"
+  },
+  {
+    "key": "11",
+    "utc": "2026-12-03T17:01:20Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 4102,
+    "sha256": "09a2978529b6a2d30961f6394b2d834ab4ade499c1b531d2aea450da98688f40"
+  },
+  {
+    "key": "12",
+    "utc": "2026-12-03T17:01:24Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 4520,
+    "sha256": "70f25a60493f944441c649ccbe8deba0503b872fa0db4e5f3ef4f18055f3ce84"
+  },
+  {
+    "key": "13",
+    "utc": "2026-12-03T17:01:31Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 6366,
+    "sha256": "b7f99f392c26b29ceaaea20849ce34139585c2990764195b754eecd8a2d15d23"
+  },
+  {
+    "key": "14",
+    "utc": "2026-12-03T17:01:37Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 6980,
+    "sha256": "66b391e95faf9dd69b5029a670b0f3b183e2d7f4da36730f01986b5ec7f89104"
+  },
+  {
+    "key": "15",
+    "utc": "2026-12-03T17:01:41Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 3586,
+    "sha256": "e8db0336b14dfc195a4812adf4cbfdad85cfc0c5b2a195b387ccb5e7a716acfd"
+  },
+  {
+    "key": "16",
+    "utc": "2026-12-03T17:01:46Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 4307,
+    "sha256": "ff1c1e6d56067f77be2af8be70e9e25f2301ca579542bf159b243f9bd837a134"
+  },
+  {
+    "key": "17",
+    "utc": "2026-12-03T17:01:49Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 3083,
+    "sha256": "dae4d9bfdb15dea178aa5952d12d6fa53885d2d359bdc25a4ef9f7e98344076a"
+  },
+  {
+    "key": "18",
+    "utc": "2026-12-03T17:01:53Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 4125,
+    "sha256": "6284cad0d0988fae060fa05991fc5c9ee1bdb6a0b75158c7af7400db07aaf2d3"
+  },
+  {
+    "key": "19",
+    "utc": "2026-12-03T17:01:57Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 4081,
+    "sha256": "16698e6dc0ff9a9b0e59bdde30ea95e527772718500432dbd9a225edf28fbc71"
+  },
+  {
+    "key": "20",
+    "utc": "2026-12-03T17:02:01Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 3739,
+    "sha256": "d8fad4738b07542f68efb228bd244f93e689dbbf0a5faa656b474027d8e96c5e"
+  },
+  {
+    "key": "21",
+    "utc": "2026-12-03T17:02:04Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 3475,
+    "sha256": "17de05b2f6b4b5f2ab9b48660a68b82d674e1e8b34e4ad8090fa27a374ba7fc5"
+  },
+  {
+    "key": "22",
+    "utc": "2026-12-03T17:02:08Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 4002,
+    "sha256": "790ef340c06959e029fa09b0e6bd7b59eb5ba0ed2a3178190389bed65e3c4279"
+  },
+  {
+    "key": "23",
+    "utc": "2026-12-03T17:02:12Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 3500,
+    "sha256": "b284ebe79ece264c43309a5c61e13a8d1fc101c7e7b25a03fb4b1286e6153064"
+  },
+  {
+    "key": "24",
+    "utc": "2026-12-03T17:02:15Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 2915,
+    "sha256": "caab7396b63b8be92f834877a73f400978c105216aa593301a9136f2f83d3fd1"
+  },
+  {
+    "key": "25",
+    "utc": "2026-12-03T17:02:18Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 3932,
+    "sha256": "61d24cc79c191eb3218b3f571c2099dd26b31d3cc8c63b9a7811aa38d68978d4"
+  },
+  {
+    "key": "26",
+    "utc": "2026-12-03T17:02:23Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 4054,
+    "sha256": "4a6dc8b145661755a83ead00f909200f8898a74b593b7001292250e3dbc187be"
+  },
+  {
+    "key": "27",
+    "utc": "2026-12-03T17:02:26Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 3749,
+    "sha256": "4050e3c4460f6cc6b6fde8b4cc4c48ec06898ec208e7ba19a7b88f64bd987f85"
+  },
+  {
+    "key": "28",
+    "utc": "2026-12-03T17:02:30Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 4024,
+    "sha256": "85f8863d9495b31be4f28ce0c94a026dd57f03708b7152985e79d951f8ec0fa3"
+  },
+  {
+    "key": "29",
+    "utc": "2026-12-03T17:02:34Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 4050,
+    "sha256": "7e4083bc4af0edde726a3afe9a3b2eb52fac67e3318f8839fae0f909cf1b5fd5"
+  },
+  {
+    "key": "30",
+    "utc": "2026-12-03T17:02:39Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 4553,
+    "sha256": "5079cd18be8fb0b4a3df331f927d652dc2359d3f6a006d26b1fead844f6d8380"
+  },
+  {
+    "key": "31",
+    "utc": "2026-12-03T17:02:43Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 3825,
+    "sha256": "aac6258e08dfacd43c57dd00371568b42f5c8972a51d5ca572a715e6100cbe5e"
+  },
+  {
+    "key": "15-retry",
+    "utc": "2026-12-03T17:02:46Z",
+    "neurons": 108.31140625,
+    "elapsedMs": 3802,
+    "sha256": "70c875220a57268790ff58049734365ec8276af6fec95ea7ef7cfb69ef1b5e4a"
+  }
+]
