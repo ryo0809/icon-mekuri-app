@@ -57,7 +57,7 @@ export function registerAuth(window: BrowserWindow, entryUrl: string) {
     const current=session;
     if (!current || current.userId!==owner || current.expiresAt<=Date.now()) throw new Error('再ログインしてください。');
     const imagePath=/^images\/[0-9a-f-]{36}(?:\/thumb)?$/;
-    const monthPath=/^months\/(?:19|20)\d\d-(?:0[1-9]|1[0-2])(?:\/(?:approve|adopt|regenerate|retry|discardDay|cancelMonth|adoptMonth))?$/;
+    const monthPath=/^months\/(?!0000)\d{4}-(?:0[1-9]|1[0-2])(?:\/(?:approve|adopt|regenerate|retry|discardDay|cancelMonth|adoptMonth))?$/;
     if(typeof path!=='string' || !(monthPath.test(path)||imagePath.test(path)||['images','source','slack/view','slack/connect','slack/disconnect','slack/time'].includes(path))) throw new Error('不明な操作です。');
     let body:BodyInit|undefined;
     if(path==='images') {

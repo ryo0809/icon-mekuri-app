@@ -1,7 +1,9 @@
-import { CalendarError, dailyBudget, quotaPerImage, tomorrow, utcDay } from './application/calendar';
+import { CalendarError, dailyBudget, quotaPerImage, storageBudget, tomorrow, utcDay } from './application/calendar';
 import { imageBytes, saveImage, type IconEnv } from './adapters/icon-store';
 
 export async function generate(env:IconEnv,prompt:string, reference?:ArrayBuffer) {
+  const space=await env.DB.prepare('SELECT coalesce(sum(bytes),0) AS n FROM images').first<number>('n');
+  if(Number(space)>=storageBudget)throw new CalendarError('画像の保存枠が不足しています。',507);
   const budget=await env.DB.prepare(`INSERT INTO usage(date,neurons) VALUES (?,?)
     ON CONFLICT(date) DO UPDATE SET neurons=neurons+excluded.neurons WHERE neurons+excluded.neurons<=?`)
     .bind(utcDay(),quotaPerImage,dailyBudget).run();

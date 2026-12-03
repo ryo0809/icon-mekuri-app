@@ -9,7 +9,8 @@
     "types": [
       "@cloudflare/workers-types"
     ],
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
   "include": [
     "src",

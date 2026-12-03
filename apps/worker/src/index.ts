@@ -43,7 +43,13 @@ async function auth(request: Request, env: Env, path: string) {
 }
 
 export default {
-  async scheduled(_event:ScheduledController,env:Env) {await dispatchDue(env);},
+  async scheduled(_event:ScheduledController,env:Env) {
+    const refresh=async()=>{
+      const dirty=await env.DB.prepare('SELECT owner FROM schedule_dirty ORDER BY rowid LIMIT 12').all<{owner:string}>();
+      await Promise.all(dirty.results.map(item=>refreshAlarm(env,item.owner)));
+    };
+    await Promise.all([dispatchDue(env),refresh()]);
+  },
   async queue(batch:MessageBatch<{id:string}>,env:Env) {
     for(const message of batch.messages) {
       if(typeof message.body?.id==='string') await runJob(env,message.body.id);

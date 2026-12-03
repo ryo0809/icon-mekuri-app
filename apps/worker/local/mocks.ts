@@ -38,6 +38,9 @@ export default {
       return new Response(null, { status: 404 });
     }
     if (request.method !== 'POST') return new Response(null, { status: 405 });
+    const token=request.headers.get('Authorization');
+    if(token==='Bearer fixture-simulate-expired')return Response.json({ok:false,error:'token_revoked'});
+    if(token==='Bearer fixture-simulate-rate')return new Response(null,{status:429,headers:{'Retry-After':'60'}});
     const form = await request.formData();
     const image = form.get('image');
     if (typeof image !== 'object' || !image?.size) {

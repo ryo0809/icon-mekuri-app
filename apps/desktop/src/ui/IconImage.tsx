@@ -10,6 +10,11 @@ export function IconImage({owner,id,small=false,label}:{owner:string;id:string;s
     }).catch(()=>{if(active)setFailed(true);});
     return ()=>{active=false;if(objectUrl)URL.revokeObjectURL(objectUrl);};
   },[owner,id,small,attempt]);
-  if(failed)return <span role="status" onClick={()=>setAttempt(n=>n+1)}>画像の反映待ち</span>;
+  useEffect(()=>{
+    if(!failed)return;
+    const timer=setTimeout(()=>setAttempt(n=>n+1),5000);
+    return()=>clearTimeout(timer);
+  },[failed,attempt]);
+  if(failed)return <span role="status">画像の反映待ち</span>;
   return url?<img className={small?'thumbnail':'large-icon'} src={url} alt={label}/>:<span>読み込み中</span>;
 }

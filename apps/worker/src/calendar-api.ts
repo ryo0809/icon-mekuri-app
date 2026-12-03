@@ -11,12 +11,25 @@ export async function personalApi(request:Request,env:IconEnv,owner:string,parts
   }
   if(resource==='images' && request.method==='POST' && !key) {
     if(Number(request.headers.get('content-length'))>4194304) throw new CalendarError('画像は4MB以下にしてください。',413);
-    return reply({id:await saveImage(env,owner,new Uint8Array(await request.arrayBuffer()),false)},201);
+    const reader=request.body?.getReader();
+    if(!reader)throw new CalendarError('画像がありません。');
+    const chunks:Uint8Array[]=[];
+    let total=0;
+    for(;;){
+      const {value,done}=await reader.read();
+      if(done)break;
+      total+=value.length;
+      if(total>4194304){await reader.cancel();throw new CalendarError('画像は4MB以下にしてください。',413);}
+      chunks.push(value);
+    }
+    const bytes=new Uint8Array(total);
+    let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
+    return reply({id:await saveImage(env,owner,bytes,false)},201);
   }
   if(resource==='source' && request.method==='POST') {
     const {prompt}=await request.json<{prompt:string}>();
     if(typeof prompt!=='string'||!prompt.trim()||prompt.length>500) throw new CalendarError('元画像の説明を入力してください。');
-    return reply({id:await saveImage(env,owner,await generate(env,'Create a square avatar: '+prompt),true)},201);
+    return reply({id:await saveImage(env,owner,await generate(env,'Create a square avatar: '+prompt),true,448)},201);
   }
   if(resource!=='months'||!key) throw new CalendarError('見つかりません。',404);
   const days=monthDays(key);
@@ -35,10 +48,10 @@ export async function personalApi(request:Request,env:IconEnv,owner:string,parts
     statements.push(env.DB.prepare('INSERT INTO revisions(id,owner,month,theme,source,status,base_version) VALUES (?,?,?,?,?,?,?)')
       .bind(revision,owner,key,theme,data.source,month?'preview':'current',month?.version??0));
     const queued=days.map(day=>({id:crypto.randomUUID(),day}));
-    for(const job of queued) {
-      if(!month) statements.push(env.DB.prepare('INSERT INTO days(owner,day) VALUES (?,?)').bind(owner,job.day));
-      statements.push(env.DB.prepare('INSERT INTO jobs(id,owner,day,revision,kind) VALUES (?,?,?,?,?)').bind(job.id,owner,job.day,revision,kind));
-    }
+    const payload=JSON.stringify(queued);
+    if(!month) statements.push(env.DB.prepare("INSERT INTO days(owner,day) SELECT ?,json_extract(value,'$.day') FROM json_each(?)").bind(owner,payload));
+    statements.push(env.DB.prepare(`INSERT INTO jobs(id,owner,day,revision,kind)
+      SELECT json_extract(value,'$.id'),?,json_extract(value,'$.day'),?,? FROM json_each(?)`).bind(owner,revision,kind,payload));
     try {await env.DB.batch(statements);} catch(error) {
       if(/unique/i.test(String(error))) throw new CalendarError('同じ月の変更案がすでにあります。',409);
       throw error;

@@ -17,10 +17,10 @@ npm run dev:worker
 |---|---|---|
 | DB | ローカルD1、最初のテーブルは app_users | Cloudflare D1 |
 | ICON_IMAGES | ローカルKV | Workers KV。アクセスはWorker経由 |
-| GENERATION_QUEUE | ローカルの送信元 | Cloudflare Queuesの送信元。消費処理はIssue #8で実装 |
-| SLACK_SCHEDULES | SlackScheduleクラスのSQLiteストレージ | SQLite版Durable Objects。予約処理はIssue #14で実装 |
-| AI | LocalAIがmultipart入力を読み、固定PNGを返す | Workers AIのネイティブバインディング |
-| SLACK_API | サービスバインディング経由でテスト用users.setPhotoを呼ぶ | Slack連携の実装時に本人のOAuth認可でWeb APIを呼ぶ（Issue #13・#15） |
+| GENERATION_QUEUE | ローカルの送信元とコンシューマー | Cloudflare Queuesで日別ジョブを処理 |
+| SLACK_SCHEDULES | SlackScheduleクラスのSQLiteストレージ | SQLite版Durable Objects。ユーザー別アラームで次の切替を予約 |
+| AI | LocalAIがmultipart入力を読み、seedごとに異なるテスト用PNGを返す | Workers AIのネイティブバインディング |
+| SLACK_API | サービスバインディング経由でテスト用users.setPhotoを呼ぶ | 本人のOAuth認可でSlack Web APIを呼ぶ |
 
 通常の開発は `wrangler.jsonc` と `wrangler.mocks.jsonc` を一緒に起動する。実AIの消費やSlackプロフィールの変更は発生しない。画像の品質・消費量を確認する場合は[別の実測手順](evaluations/workers-ai/README.md)を使う。
 
@@ -51,12 +51,12 @@ npx wrangler deploy --config wrangler.production.jsonc
 
 ## 秘密値の置き場所
 
-上記のヘルスチェックとローカルテストには秘密値の登録は不要。Googleログインと後続のSlack連携には、次の名前でWorker側に設定する。
+上記のヘルスチェックとローカルテストには秘密値の登録は不要。GoogleログインとSlack連携には、次の名前でWorker側に設定する。
 
 | 用途 | 設定名 |
 |---|---|
 | Google OAuth | GOOGLE_CLIENT_ID、GOOGLE_CLIENT_SECRET |
-| Slack OAuth | SLACK_CLIENT_ID、SLACK_CLIENT_SECRET |
+| Slack OAuth | SLACK_CLIENT_ID、SLACK_CLIENT_SECRET、SLACK_REDIRECT_URI（HTTPSの /slack/callback）、SLACK_TOKEN_KEY（32バイト乱数のBase64） |
 
 ローカルでは `apps/worker/.dev.vars`、公開先ではたとえば `npx wrangler secret put SLACK_CLIENT_SECRET --config wrangler.production.jsonc` の対話入力を使う。ElectronとViteの環境変数に秘密値を入れない。Wranglerの操作用トークンを使う場合、`CLOUDFLARE_API_TOKEN` は配備プロセスにだけ渡す。Workers AIの本番呼び出しはAIバインディングを使う。
 
@@ -64,5 +64,5 @@ npx wrangler deploy --config wrangler.production.jsonc
 
 - Workers AIはアカウント全体で1日10,000 Neurons。上限時は生成を保留し、翌日の枠で再開する方針。標準設定から実AIへ問い合わせるのは本番バインディングだけ。[公式料金](https://developers.cloudflare.com/workers-ai/platform/pricing/)
 - KVの無料ストレージはアカウント全体で1 GB。D1には保存容量・行の読み書きの上限がある。[KV料金](https://developers.cloudflare.com/kv/platform/pricing/)・[D1料金](https://developers.cloudflare.com/d1/platform/pricing/)
-- Queuesの無料枠は1日10,000操作で、メッセージ保持は24時間。後続の生成処理では未完了日の状態をD1に保存する。[Queues料金](https://developers.cloudflare.com/queues/platform/pricing/)・[保持期間](https://developers.cloudflare.com/queues/platform/limits/)
+- Queuesの無料枠は1日10,000操作で、メッセージ保持は24時間。生成処理では未完了日の状態をD1に保存する。[Queues料金](https://developers.cloudflare.com/queues/platform/pricing/)・[保持期間](https://developers.cloudflare.com/queues/platform/limits/)
 - Durable ObjectsはSQLite版を使う。無料枠を使い切ると該当操作はエラーになる。今回の構成にはプラン変更、有料ストレージへの切替、CIからの自動配備は含まれない。課金はアカウントの契約に従うため、既に有料のアカウントでは配備前にプランを確認する。[Durable Objects料金](https://developers.cloudflare.com/durable-objects/platform/pricing/)

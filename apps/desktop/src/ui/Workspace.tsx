@@ -7,11 +7,11 @@ export function Workspace({owner,logout}:{owner:string;logout:()=>void}) {
   const [month,setMonth]=useState(initialMonth);
   return <main className="workspace"><header><h1>アイコンめくり</h1><button onClick={logout}>ログアウト</button></header>
     <nav aria-label="表示月">
-      <button disabled={month==='1900-01'} onClick={()=>setMonth(shiftMonth(month,-1))}>前月</button>
-      <input aria-label="対象月" type="month" min="1900-01" max="2099-12" value={month} onChange={e=>{
-        if(/^(19|20)\d\d-(0[1-9]|1[0-2])$/.test(e.target.value))setMonth(e.target.value);
+      <button disabled={month==='0001-01'} onClick={()=>setMonth(shiftMonth(month,-1))}>前月</button>
+      <input aria-label="対象月" type="month" min="0001-01" max="9999-12" value={month} onChange={e=>{
+        if(/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(e.target.value))setMonth(e.target.value);
       }}/>
-      <button disabled={month==='2099-12'} onClick={()=>setMonth(shiftMonth(month,1))}>翌月</button>
+      <button disabled={month==='9999-12'} onClick={()=>setMonth(shiftMonth(month,1))}>翌月</button>
     </nav>
     <MonthPanel key={month} month={month} owner={owner}/>
   </main>;
@@ -20,12 +20,13 @@ function MonthPanel({month,owner}:{month:string;owner:string}) {
   const [data,setData]=useState<MonthData>(),[day,setDay]=useState(month+'-01'),[settings,setSettings]=useState(false);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState<Record<string,string>>({});
   const reload=useCallback(async()=>{setData(await window.account.workspace(owner,'months/'+month) as MonthData);},[owner,month]);
+  const hasWork=data?.jobs.some(job=>job.state==='queued'||job.state==='running')??false;
   useEffect(()=>{
     let stopped=false,timer:ReturnType<typeof setTimeout>;
     async function poll(){try{await reload();}catch(e){if(!stopped)setError(String(e));}
-      if(!stopped)timer=setTimeout(poll,5000);}
+      if(!stopped)timer=setTimeout(poll,hasWork?4000:60000);}
     void poll();return()=>{stopped=true;clearTimeout(timer);};
-  },[reload]);
+  },[reload,hasWork]);
   async function perform(fn:()=>Promise<unknown>){setBusy(true);setError('');
     try{await fn();}catch(e){setError(String(e));}finally{try{await reload();}catch(e){setError(String(e));}setBusy(false);}
   }
