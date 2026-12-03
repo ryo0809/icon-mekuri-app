@@ -24,6 +24,10 @@
 
 画像を切り替えたり画面を閉じたりした際にBlob URLを解放する。Electronのメインモジュールでは `app.whenReady()` をトップレベルawaitで待つと初期化が停止するため、準備完了後の処理をコールバックに登録する。Slack・Googleの秘密値と個人トークンはWorker側で扱う。
 
+## Wranglerの依存更新
+
+Wranglerをルートの開発依存として管理し、Miniflareが固定するwsの修正版をルートのoverridesで指定する（GHSA-37g9-w4hg-h9qr）。Wrangler更新時は上流の固定バージョンを確認し、修正版に移行済みならoverrideを外して `npm ci`、`npm ls ws`、`npm audit`、ローカルWorkerの起動を確認する。
+
 ## 変更後の確認
 
 1. ルートで `npm run typecheck` と `npm run build` を実行する。

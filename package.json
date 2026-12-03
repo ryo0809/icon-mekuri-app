@@ -12,9 +12,16 @@
     "dev:worker": "npm run dev -w @icon-mekuri/worker",
     "typecheck": "npm run typecheck --workspaces",
     "build": "npm run build --workspaces",
-    "start:desktop": "npm run start -w @icon-mekuri/desktop"
+    "start:desktop": "npm run start -w @icon-mekuri/desktop",
+    "dev": "npm run dev:desktop"
   },
   "devDependencies": {
-    "typescript": "7.0.2"
+    "typescript": "7.0.2",
+    "wrangler": "4.170.0"
+  },
+  "overrides": {
+    "miniflare@5.20261129.0-beta": {
+      "ws": "8.23.1"
+    }
   }
 }

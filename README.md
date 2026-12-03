@@ -15,7 +15,7 @@ npm ci
 ## デスクトップを起動する
 
 ```sh
-npm run dev:desktop
+npm run dev
 ```
 
 ViteでReact画面を、TypeScriptでElectronのメインプロセスをビルドしてから起動します。ファイル選択からPNGまたはJPEGを開くとプレビューが表示されます。コードを変更したらウィンドウを閉じ、同じコマンドを再実行してください。ビルド済みのアプリだけを起動するコマンドは `npm run start:desktop` です。
