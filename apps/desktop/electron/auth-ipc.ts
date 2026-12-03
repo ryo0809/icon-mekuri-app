@@ -1,3 +1,5 @@
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { writeFile } from 'node:fs/promises';
 import { ipcMain, dialog, shell, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
 import { apiOrigin, login, type Session } from './login.js';
@@ -7,10 +9,20 @@ export function registerAuth(window: BrowserWindow, entryUrl: string) {
   let session: Session | undefined;
   let pending: AbortController | undefined;
   const channels: string[] = [];
+  const expectedFile = realpathSync.native(fileURLToPath(entryUrl));
+  function isEntryPage(address: string) {
+    if (address === entryUrl) return true;
+    // Chromium and Node can use different Windows short/long names for the same file.
+    try {
+      const url = new URL(address);
+      if (url.protocol !== 'file:' || url.host || url.search || url.hash) return false;
+      return realpathSync.native(fileURLToPath(url)) === expectedFile;
+    } catch { return false; }
+  }
   function handle(channel: string, action: (...args: unknown[]) => unknown) {
     ipcMain.handle(channel, (event: IpcMainInvokeEvent,...args:unknown[]) => {
       if (event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame ||
-          event.senderFrame.url !== entryUrl) throw new Error('Invalid sender');
+          !isEntryPage(event.senderFrame.url)) throw new Error('Invalid sender');
       return action(...args);
     });
     channels.push(channel);

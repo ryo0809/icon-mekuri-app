@@ -15,7 +15,7 @@ const executable=join(temp,'IconMekuri','IconMekuri.exe');
 const harness=createTestHarness({root:resolve('apps/worker'),workers:[{configPath:'wrangler.jsonc'},{configPath:'wrangler.mocks.jsonc'}]});
 const hash=value=>createHash('sha256').update(value).digest();
 const attempts=new Map();
-let app,server;
+let app,server,page;
 try{
   await harness.listen();
   const worker=harness.getWorker('icon-mekuri-local');
@@ -54,7 +54,9 @@ try{
   const origin='http://127.0.0.1:'+server.address().port;
   const env={...process.env,ICON_MEKURI_API_URL:origin};delete env.ELECTRON_RUN_AS_NODE;
   app=await _electron.launch({executablePath:executable,args:['--user-data-dir='+join(temp,'profile'),'--disable-gpu'],env,timeout:30000});
-  const page=await app.firstWindow();
+  page=await app.firstWindow();
+  page.on('pageerror',error=>console.error('Renderer:',error.message));
+  page.on('requestfailed',request=>console.error('Renderer asset:',new URL(request.url()).pathname,request.failure()?.errorText));
   const savePath=join(temp,'saved.png');
   await app.evaluate(({app,shell,dialog},{origin,savePath})=>{
     if(!app.isPackaged)throw new Error('Packaged executable required');
@@ -89,6 +91,9 @@ try{
   await page.getByText(/元アイコンを選ぶと/).waitFor();
   assert.equal(await page.getByRole('button',{name:'PNGを保存'}).count(),0);
   console.log('Packaged Windows app: two users, monthly queue, save, approve, regenerate and optional Slack passed.');
+}catch(error){
+  if(page)console.error('Package window:',await page.evaluate(()=>({page:location.pathname,bridge:typeof window.account,status:document.body.innerText.slice(0,500)})).catch(()=>({})));
+  throw error;
 }finally{
   if(app)await app.close();
   if(server){server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
