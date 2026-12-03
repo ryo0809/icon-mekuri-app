@@ -1,4 +1,5 @@
-import { CalendarError, dailyBudget, storageBudget, utcDay } from './application/calendar';
+import {scheduledAt} from './application/schedule';
+import { monthDays,CalendarError, dailyBudget, storageBudget, utcDay } from './application/calendar';
 import type { IconEnv } from './adapters/icon-store';
 
 export async function monthView(env:IconEnv,owner:string,month:string) {
@@ -15,7 +16,14 @@ export async function monthView(env:IconEnv,owner:string,month:string) {
     db.prepare("SELECT source FROM revisions WHERE owner=? AND status='current' AND month=strftime('%Y-%m',date(?,'-1 month'))").bind(owner,month+'-01'),
   ]);
   const meter=usage!.results[0];
-  return {revisions:revs!.results,days:days!.results,jobs:jobs!.results,deliveries:deliveries!.results,
+  const prefs=await db.prepare('SELECT p.zone,p.clock FROM slack_preferences p JOIN slack_links l ON l.owner=p.owner WHERE p.owner=?').bind(owner).first<{zone:string;clock:string}>();
+  const plans:Record<string,number>={};
+  if(prefs){
+    const times=await db.prepare('SELECT day,clock FROM slack_times WHERE owner=? AND substr(day,1,7)=?').bind(owner,month).all<{day:string;clock:string}>();
+    const overrides=new Map(times.results.map(t=>[t.day,t.clock]));
+    for(const day of monthDays(month))plans[day]=scheduledAt(day,overrides.get(day)??prefs.clock,prefs.zone);
+  }
+  return {plans,revisions:revs!.results,days:days!.results,jobs:jobs!.results,deliveries:deliveries!.results,
     previous:previous!.results[0]?.source??null,remaining:dailyBudget-Number(meter?.neurons??0),
     reads:meter?.reads??0,writes:meter?.writes??0,bytes:capacity!.results[0]?.bytes,capacity:storageBudget,waiting:waiting!.results[0]?.n};
 }

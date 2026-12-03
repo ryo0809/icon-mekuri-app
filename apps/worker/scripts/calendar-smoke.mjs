@@ -59,5 +59,24 @@ try {
   assert.equal(preview.kind,'preview');
   assert.equal((await action('cancelMonth',{id:preview.revision})).status,200);
   assert.equal((await (await alice('months/'+month)).json()).days[0].image,daily.image);
+  const today=new Date().toISOString().slice(0,10);
+  await env.DB.prepare('INSERT OR REPLACE INTO days(owner,day,image,approved) VALUES (?,?,?,?)').bind('alice',today,daily.image,daily.image).run();
+  await alice('slack/time',{day:today,zone:'UTC',clock:'00:00',override:''});
+  const dst=await alice('slack/time',{day:'2027-03-14',zone:'America/New_York',clock:'02:30',override:''});
+  assert.equal(dst.status,200);
+  const shifted=await (await alice('slack/view',{day:'2027-03-14'})).json();
+  assert.equal(new Date(shifted.planned).toISOString(),'2027-03-14T07:30:00.000Z');
+  await alice('slack/time',{day:today,zone:'UTC',clock:'00:00',override:''});
+  const begin=await (await alice('slack/connect',{})).json();
+  const state=new URL(begin.url).searchParams.get('state');
+  const connected=await worker.fetch('/slack/callback?code=local-alice&state='+state);
+  assert.equal(connected.status,200,await connected.clone().text());
+  assert.equal((await worker.fetch('/slack/callback?code=local-alice&state='+state)).status,400);
+  await until("SELECT count(*) n FROM deliveries WHERE owner='alice' AND status='success'",1);
+  const delivered=await env.DB.prepare("SELECT image,finished FROM deliveries WHERE owner='alice' AND day=?").bind(today).first();
+  assert.equal(delivered.image,daily.image);assert.ok(delivered.finished);
+  assert.equal((await alice('slack/disconnect',{})).status,200);
+  assert.equal((await (await alice('slack/view',{day:today})).json()).link,null);
+  console.log('Local Slack OAuth, DST, scheduled alarm delivery and disconnection passed.');
   console.log('Leap-month generation, private images and immutable versions passed.');
 } finally {await harness.close();}

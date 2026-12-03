@@ -2,12 +2,13 @@ import { completeLogin } from './application/login';
 import { authorizationUrl, identify, type GoogleConfig } from './adapters/google';
 import { digest, sessionStore } from './adapters/sessions';
 import { CalendarError } from './application/calendar';
-import type { IconEnv } from './adapters/icon-store';
+import {refreshAlarm,type SlackEnv} from './adapters/slack';
+import {slackCallback,slackSettings} from './slack-settings';
 import { personalApi,reply } from './calendar-api';
 import { dispatchDue, runJob } from './generation';
 export { SlackSchedule } from './slack-schedule';
 
-type Env = GoogleConfig & IconEnv;
+type Env = GoogleConfig & SlackEnv;
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const denied = () => json({ error: 'unauthorized' }, 401);
@@ -51,6 +52,12 @@ export default {
   },
   async fetch(request: Request, env: Env): Promise<Response> {
     const path = new URL(request.url).pathname;
+    if(path==='/slack/callback' && request.method==='GET')return slackCallback(env,new URL(request.url));
+    if(path==='/local/slack/authorize' && env.SLACK_API && request.method==='GET'){
+      const mock=new URL(env.SLACK_REDIRECT_URI);
+      mock.search=new URLSearchParams({state:new URL(request.url).searchParams.get('state')??'',code:crypto.randomUUID()}).toString();
+      return Response.redirect(mock.href,302);
+    }
     if (path === '/health') {
       return request.method === 'GET' ? json({ status: 'ok' }) : new Response(null, { status: 405, headers: { Allow: 'GET' } });
     }
@@ -72,7 +79,13 @@ export default {
     if (resource === 'calendar' && path === `/api/users/${owner}/calendar` && request.method === 'GET') {
       return json({ userId, icons: [] });
     }
-    try {return await personalApi(request,env,userId,path.split('/').slice(4));}
+    try {
+      const parts=path.split('/').slice(4);
+      if(parts[0]==='slack' && request.method==='POST')return reply(await slackSettings(env,userId,request,parts[1]));
+      const result=await personalApi(request,env,userId,parts);
+      if(parts[0]==='months' && parts.length===2 && result.status===201)await refreshAlarm(env,userId);
+      return result;
+    }
     catch(error) {
       if(error instanceof CalendarError) return reply({error:error.message},error.status);
       if(error instanceof SyntaxError) return reply({error:'JSONの形式を確認してください。'},400);

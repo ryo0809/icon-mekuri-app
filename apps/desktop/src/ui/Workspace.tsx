@@ -40,7 +40,7 @@ function MonthPanel({month,owner}:{month:string;owner:string}) {
       <button aria-pressed={settings} onClick={()=>setSettings(true)}>設定</button></nav>
     {error&&<p role="alert">{error}</p>}
     {!data?<p role="status">月のデータを読み込み中…</p>:settings?
-      <MonthSettings owner={owner} data={data} month={month} done={()=>setSettings(false)} sync={reload}/>:
+      <MonthSettings day={day} owner={owner} data={data} month={month} done={()=>setSettings(false)} sync={reload}/>:
       <><section><h2 id="month">{month} のカレンダー</h2>
         {!data.revisions.length&&<p>「設定」で元アイコンを選ぶと、この月の画像を生成できます。</p>}
         <div className="month-grid">
@@ -75,6 +75,7 @@ function MonthPanel({month,owner}:{month:string;owner:string}) {
             <button onClick={()=>change('adopt',{id:job.id,day,image:job.image,approve:true})}>承認して差し替え</button></>}
             <button onClick={()=>change('discardDay',{id:job.id})}>候補を破棄</button></>}
         </fieldset>)}
+        {data.plans?.[day]&&<p>Slack切替予定 {new Date(data.plans[day]!).toLocaleString()}（端末の現地時刻）</p>}
         {delivered&&<p>Slack反映 {delivered.status} ・ 予定 {new Date(delivered.scheduled).toLocaleString()} ・ {delivered.reason}
           {delivered.finished&&new Date(delivered.finished).toLocaleString()} {delivered.image&&'版 '+delivered.image}</p>}
       </section>
