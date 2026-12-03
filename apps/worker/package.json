@@ -1,0 +1,11 @@
+{
+  "name": "@icon-mekuri/worker",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --ip 127.0.0.1",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "wrangler deploy --dry-run --outdir dist"
+  }
+}
