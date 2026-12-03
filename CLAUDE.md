@@ -36,5 +36,5 @@ Wranglerをルートの開発依存として管理し、Miniflareが固定する
 
 1. ルートで `npm run typecheck` と `npm run build` を実行する。
 2. デスクトップを変更した場合は `npm run smoke -w @icon-mekuri/desktop` でビルド済みの画面を確認する。
-3. Workerを変更した場合は `npm run dev:worker` で起動し、該当するHTTP応答を確認する。開発基盤の確認は `GET /health` で行う。
+3. Workerを変更した場合は `npm run smoke -w @icon-mekuri/worker` で隔離したローカル環境のD1・KV・Queues・SQLite・AIおよびSlackのモックを確認する。配備用設定とモックの境界は [Cloudflareの開発・手動配備ガイド](docs/cloudflare.md) を参照する。その後、 `npm run dev:worker` で起動し、該当するHTTP応答を確認する。開発基盤の確認は `GET /health` で行う。
 4. 依存関係の向き、検証方法、運用上の前提が変わったら、同じ変更でこのガイドとREADMEの該当箇所を更新する。

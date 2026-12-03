@@ -1,0 +1,46 @@
+{
+  "name": "icon-mekuri-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-04-01",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "SLACK_SCHEDULES",
+        "class_name": "SlackSchedule"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "SlackSchedule"
+      ]
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "icon-mekuri",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "ICON_IMAGES",
+      "id": "REPLACE_WITH_KV_NAMESPACE_ID"
+    }
+  ],
+  "queues": {
+    "producers": [
+      {
+        "binding": "GENERATION_QUEUE",
+        "queue": "icon-mekuri-generation"
+      }
+    ]
+  },
+  "ai": {
+    "binding": "AI"
+  }
+}

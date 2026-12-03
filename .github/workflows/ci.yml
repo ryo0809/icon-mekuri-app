@@ -18,3 +18,5 @@ jobs:
       - run: npm run build
       - name: Verify desktop preview in Electron
         run: npm run smoke -w @icon-mekuri/desktop
+      - name: Verify local Cloudflare bindings and mock integrations
+        run: npm run smoke -w @icon-mekuri/worker

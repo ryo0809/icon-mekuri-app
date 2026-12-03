@@ -37,6 +37,8 @@ async function verify(window) {
 }
 
 app.once('browser-window-created', (_event, window) => {
+  // The hidden CI window still needs Chromium frames to decode the selected image.
+  window.webContents.setBackgroundThrottling(false);
   window.hide();
   window.webContents.once('did-finish-load', async () => {
     try {

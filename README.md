@@ -27,6 +27,7 @@ ViteでReact画面を、TypeScriptでElectronのメインプロセスをビル�
 別のターミナルで次を実行します。
 
 ```sh
+npm run db:migrate:local -w @icon-mekuri/worker
 npm run dev:worker
 ```
 
@@ -48,16 +49,4 @@ npm run smoke -w @icon-mekuri/desktop
 
 ## 無料構成と設定
 
-この段階のローカル起動に認証情報は不要です。開発時のWorker名、エントリーポイント、互換日は `apps/worker/wrangler.jsonc` の `name`、`main`、`compatibility_date` で指定しています。
-
-以下は[クラウド設定のIssue](https://github.com/ryo0809/icon-mekuri-app/issues/3)以降で使う予定の名前です。
-
-| 用途 | 設定名・バインディング名の案 |
-|---|---|
-| Workers AIのFLUX.2 [klein] 4B | `AI` |
-| D1のユーザー・予約・承認、KVの非公開画像 | `DB`、`ICON_IMAGES` |
-| 日別生成のQueues、SQLite版Durable ObjectsのSlack予約 | `GENERATION_QUEUE`、`SLACK_SCHEDULES` |
-| GoogleログインのWorker側設定 | `GOOGLE_CLIENT_ID`、`GOOGLE_CLIENT_SECRET` |
-| Slack本人認可のWorker側設定 | `SLACK_CLIENT_ID`、`SLACK_CLIENT_SECRET` |
-
-無料枠の上限に達した場合は生成を保留し、枠の回復後に再開する設計です。ローカルの秘密値は `apps/worker/.dev.vars`、配備時はWorkersのSecretsで管理します。実装上の境界と作業手順は [CLAUDE.md](CLAUDE.md) にまとめています。
+[Cloudflareの開発・手動配備ガイド](docs/cloudflare.md)に、D1・KV・Queues・SQLite版Durable Objects・AIのバインディング、無料枠、必要な設定名をまとめています。ローカルでAIとSlackの動作を試すには `npm run smoke -w @icon-mekuri/worker` を実行してください。実際のプロフィールやAI利用枠には影響しません。

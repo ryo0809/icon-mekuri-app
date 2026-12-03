@@ -1,3 +1,5 @@
+export { SlackSchedule } from './slack-schedule';
+
 export default {
   fetch(request: Request): Response {
     if (new URL(request.url).pathname !== '/health') {

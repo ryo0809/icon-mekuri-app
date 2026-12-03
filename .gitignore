@@ -7,3 +7,4 @@ dist/
 .env.*
 *.tsbuildinfo
 *.log
+/apps/worker/wrangler.production.jsonc
