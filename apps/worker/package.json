@@ -9,13 +9,16 @@
     "build": "wrangler deploy --dry-run --config wrangler.production.example.jsonc --outdir dist",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "smoke": "node scripts/smoke.mjs",
-    "smoke:auth": "node scripts/auth-smoke.mjs"
+    "smoke:auth": "node scripts/auth-smoke.mjs",
+    "smoke:calendar": "node scripts/calendar-smoke.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261129.1",
     "miniflare": "5.20261129.0-beta"
   },
   "dependencies": {
-    "jose": "6.2.19"
+    "fast-png": "6.4.0",
+    "jose": "6.2.19",
+    "jpeg-js": "0.4.4"
   }
 }

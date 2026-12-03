@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { createHash,randomBytes } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { readFile } from 'node:fs/promises';
+import { createTestHarness } from 'wrangler';
+
+const harness=createTestHarness({workers:[{configPath:'wrangler.jsonc'},{configPath:'wrangler.mocks.jsonc'}]});
+try {
+  await harness.listen();
+  const worker=harness.getWorker('icon-mekuri-local');
+  await worker.applyD1Migrations('DB');
+  const env=await worker.getEnv();
+  async function account(owner) {
+    const token=randomBytes(32).toString('base64url');
+    await env.DB.prepare('INSERT INTO app_users(id) VALUES (?)').bind(owner).run();
+    await env.DB.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES (?,?,?)')
+      .bind(createHash('sha256').update(token).digest('base64url'),owner,Date.now()+3600000).run();
+    return async (path,body)=>worker.fetch('/api/users/'+owner+'/'+path,{
+      method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+token},
+      ...(body===undefined?{}:{body:body instanceof Uint8Array?body:JSON.stringify(body)})});
+  }
+  const alice=await account('alice'), bob=await account('bob');
+  const input=await readFile('../../docs/evaluations/workers-ai/source.jpg');
+  const upload=await alice('images',input);
+  assert.equal(upload.status,201,await upload.clone().text());
+  const {id:source}=await upload.json();
+  assert.equal((await bob('images/'+source)).status,404);
+  assert.equal((await alice('images/'+source+'/thumb')).status,200);
+  const month='2028-02';
+  const created=await alice('months/'+month,{source,theme:'冬祭り'});
+  assert.equal(created.status,201,await created.clone().text());
+  const count=await env.DB.prepare('SELECT count(*) AS n FROM jobs').first('n');
+  assert.equal(count,29);
+  async function until(sql,expected) {
+    const end=Date.now()+90000;
+    while(Date.now()<end) {
+      if(await env.DB.prepare(sql).first('n')===expected) return;
+      await sleep(250);
+    }
+    throw new Error('Timed out: '+sql+' '+JSON.stringify((await env.DB.prepare('SELECT state,reason,count(*) n FROM jobs GROUP BY state,reason').all()).results));
+  }
+  await until("SELECT count(*) n FROM jobs WHERE state='applied'",29);
+  const job=await env.DB.prepare('SELECT id,image FROM jobs ORDER BY day LIMIT 1').first();
+  await env.GENERATION_QUEUE.send({id:job.id});
+  assert.equal((await alice('images/'+job.image)).status,200);
+  assert.equal(await env.DB.prepare('SELECT count(*) AS n FROM fingerprints').first('n'),29);
+  console.log('Leap-month generation, private images and immutable versions passed.');
+} finally {await harness.close();}
