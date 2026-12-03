@@ -1,7 +1,8 @@
 import { useEffect, useState, type ComponentProps } from 'react';
 import { SourcePreview } from './SourcePreview';
+import { LoginScreen, type LoginMode } from './LoginScreen';
 
-type Mode = 'checking' | 'guest' | 'login' | 'member' | 'offline' | 'logout' | 'retryLogout';
+type Mode = LoginMode | 'member';
 const days = ['日', '月', '火', '水', '木', '金', '土'];
 
 function Calendar() {
@@ -85,21 +86,15 @@ export function App(props: ComponentProps<typeof SourcePreview>) {
       setMode('retryLogout');
     }
   }
-  return <main>
+  if (mode !== 'member' || !calendar) {
+    return <LoginScreen mode={mode === 'member' ? 'checking' : mode} message={message}
+      onLogin={signIn} onCancel={() => void window.account.cancel()} onLogout={signOut}
+      onRetry={() => { setMessage(''); setMode('checking'); }} />;
+  }
+  return <main key={calendar.userId}>
     <h1>アイコンめくり</h1>
-    {mode === 'member' && calendar ? <div key={calendar.userId}>
-      <button onClick={signOut}>ログアウト</button>
-      <Calendar />
-      <SourcePreview {...props} />
-    </div> : <section aria-label="ログイン">
-      {mode === 'guest' && <button onClick={signIn}>Googleでログイン</button>}
-      {mode === 'login' && <><p>ブラウザでGoogleログインを完了してください。</p>
-        <button onClick={() => void window.account.cancel()}>キャンセル</button></>}
-      {mode === 'checking' && <p>ログイン状態を確認中…</p>}
-      {mode === 'logout' && <p>ログアウト中…</p>}
-      {mode === 'offline' && <button onClick={() => { setMessage(''); setMode('checking'); }}>接続を再試行</button>}
-      {mode === 'retryLogout' && <button onClick={signOut}>ログアウトを再試行</button>}
-      {message && <p role="status">{message}</p>}
-    </section>}
+    <button onClick={signOut}>ログアウト</button>
+    <Calendar />
+    <SourcePreview {...props} />
   </main>;
 }
