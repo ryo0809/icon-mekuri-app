@@ -42,6 +42,10 @@ npm run smoke -w @icon-mekuri/desktop
 
 ビルド先は `apps/desktop/dist` と `apps/worker/dist` です。WorkerのビルドはWranglerのdry runです。スモークテストはGUIを利用できる環境で実行し、ビルド済みのElectronでPNGの表示とセキュリティ設定を確認します。GitHub ActionsでもWindows上でこの3コマンドを実行します。
 
+## 画像生成の検証結果
+
+[Workers AIで31日分を生成した評価](docs/evaluations/workers-ai/README.md)に、無料枠の実測、36pxでの比較画像、手元で同じ条件を試す手順をまとめています。
+
 ## 無料構成と設定
 
 この段階のローカル起動に認証情報は不要です。開発時のWorker名、エントリーポイント、互換日は `apps/worker/wrangler.jsonc` の `name`、`main`、`compatibility_date` で指定しています。
