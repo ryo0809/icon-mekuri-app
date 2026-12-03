@@ -13,3 +13,18 @@ button { padding: .55rem 1rem; border: 0; border-radius: .4rem; background: #305
 section + section, button + section { margin-top: 1rem; }
 .calendar { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 1rem; text-align: center; gap: .3rem; }
 .calendar [aria-current=date] { border-radius: .4rem; background: #305644; color: white; }
+.workspace {max-width:68rem;margin:2rem auto}
+.workspace header,.workspace nav {display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem}
+.workspace header {justify-content:space-between}
+.workspace h1 {margin:0}
+.workspace button,.workspace input {margin:.25rem}
+.workspace button:disabled {opacity:.55;cursor:default}
+.workspace button[aria-pressed=true] {outline:3px solid #bc8c35;outline-offset:1px}
+.workspace fieldset {border:1px solid #c9cdbd;border-radius:.5rem;margin:1rem 0;padding:1rem}
+.workspace .month-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;text-align:center;margin:1rem 0}
+.date-cell {background:#eff1e9;border-radius:.4rem;min-width:0}
+.date-cell button {width:100%;margin:0;background:transparent;color:#243d31;padding:.25rem}
+.date-cell small,.date-cell strong {display:block}
+.workspace .thumbnail {width:100%;height:3.2rem;margin:.2rem auto}
+.workspace .large-icon {width:min(12rem,100%);height:auto;margin:.5rem 0}
+@media(max-width:640px){main.workspace{padding:0 .65rem}.workspace section{padding:.75rem}.date-cell small{font-size:.65rem}}

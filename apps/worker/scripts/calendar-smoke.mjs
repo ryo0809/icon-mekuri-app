@@ -44,5 +44,20 @@ try {
   await env.GENERATION_QUEUE.send({id:job.id});
   assert.equal((await alice('images/'+job.image)).status,200);
   assert.equal(await env.DB.prepare('SELECT count(*) AS n FROM fingerprints').first('n'),29);
+  const day=month+'-01';
+  const action=async(name,body)=>alice('months/'+month+'/'+name,body);
+  assert.equal((await action('approve',{items:[{day,image:job.image}]})).status,200);
+  assert.equal((await action('regenerate',{day,image:job.image})).status,200);
+  await until("SELECT count(*) n FROM jobs WHERE state='ready'",1);
+  const daily=await env.DB.prepare("SELECT id,image FROM jobs WHERE state='ready'").first();
+  assert.equal((await action('adopt',{...daily,day,approve:true})).status,200);
+  assert.equal((await action('approve',{items:[{day,image:job.image}]})).status,409);
+  const view=await (await alice('months/'+month)).json();
+  assert.equal(view.days[0].approved,daily.image);
+  assert.equal(view.remaining,4000);
+  const preview=await (await alice('months/'+month,{source,theme:'春'})).json();
+  assert.equal(preview.kind,'preview');
+  assert.equal((await action('cancelMonth',{id:preview.revision})).status,200);
+  assert.equal((await (await alice('months/'+month)).json()).days[0].image,daily.image);
   console.log('Leap-month generation, private images and immutable versions passed.');
 } finally {await harness.close();}
