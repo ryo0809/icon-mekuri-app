@@ -65,5 +65,11 @@
     "crons": [
       "*/5 * * * *"
     ]
+  },
+  "vars": {
+    "SLACK_CLIENT_ID": "local-fixture",
+    "SLACK_CLIENT_SECRET": "local-fixture",
+    "SLACK_REDIRECT_URI": "http://127.0.0.1:8787/slack/callback",
+    "SLACK_TOKEN_KEY": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
   }
 }

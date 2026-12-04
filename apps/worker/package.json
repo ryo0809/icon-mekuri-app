@@ -17,6 +17,7 @@
     "miniflare": "5.20261129.0-beta"
   },
   "dependencies": {
+    "@js-temporal/polyfill": "0.5.1",
     "fast-png": "6.4.0",
     "jose": "6.2.19",
     "jpeg-js": "0.4.4"

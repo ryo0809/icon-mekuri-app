@@ -28,7 +28,13 @@ export class LocalAI extends WorkerEntrypoint {
 
 export default {
   async fetch(request: Request): Promise<Response> {
-    if (new URL(request.url).pathname !== '/api/users.setPhoto') {
+    const path=new URL(request.url).pathname;
+    if(path==='/api/oauth.v2.access'){
+      const form=await request.formData(), id=String(form.get('code'));
+      return Response.json({ok:true,team:{id:'LOCAL',name:'ローカル試験'},authed_user:{id,access_token:'fixture-'+id,scope:'users.profile:write'}});
+    }
+    if(path==='/api/auth.test')return Response.json({ok:true,team_id:'LOCAL',user_id:request.headers.get('Authorization')?.replace('Bearer fixture-','')});
+    if (path !== '/api/users.setPhoto') {
       return new Response(null, { status: 404 });
     }
     if (request.method !== 'POST') return new Response(null, { status: 405 });

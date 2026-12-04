@@ -1,8 +1,9 @@
 import {useState} from 'react';
+import {SlackSettings} from './SlackSettings';
 import {IconImage} from './IconImage';
 import type {MonthData} from './month-data';
-type Props={owner:string;month:string;data:MonthData;done:()=>void;sync:()=>Promise<void>};
-export function MonthSettings({owner,month,data,done,sync}:Props) {
+type Props={owner:string;month:string;day:string;data:MonthData;done:()=>void;sync:()=>Promise<void>};
+export function MonthSettings({owner,month,day,data,done,sync}:Props) {
   const current=data.revisions.find(r=>r.status==='current');
   const [theme,setTheme]=useState(current?.theme??'季節の風景'),[source,setSource]=useState(current?.source??data.previous??'');
   const [prompt,setPrompt]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
@@ -27,6 +28,7 @@ export function MonthSettings({owner,month,data,done,sync}:Props) {
     </fieldset>
     <p>本日の推定AI残量 {data.remaining.toLocaleString()} Neurons ・ 自分の待ち件数 {data.waiting}</p>
     <p>全体の画像保存量 {(data.bytes/1000000).toFixed(2)} / {data.capacity/1000000} MB ・ 本日のKV読み取り {data.reads}、書き込み {data.writes}</p>
+    <SlackSettings day={day} owner={owner}/>
     {error&&<p role="alert">{error}</p>}
   </section>;
 }

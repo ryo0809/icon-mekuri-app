@@ -58,7 +58,7 @@ export function registerAuth(window: BrowserWindow, entryUrl: string) {
     if (!current || current.userId!==owner || current.expiresAt<=Date.now()) throw new Error('再ログインしてください。');
     const imagePath=/^images\/[0-9a-f-]{36}(?:\/thumb)?$/;
     const monthPath=/^months\/(?:19|20)\d\d-(?:0[1-9]|1[0-2])(?:\/(?:approve|adopt|regenerate|retry|discardDay|cancelMonth|adoptMonth))?$/;
-    if(typeof path!=='string' || !(monthPath.test(path)||imagePath.test(path)||['images','source'].includes(path))) throw new Error('不明な操作です。');
+    if(typeof path!=='string' || !(monthPath.test(path)||imagePath.test(path)||['images','source','slack/view','slack/connect','slack/disconnect','slack/time'].includes(path))) throw new Error('不明な操作です。');
     let body:BodyInit|undefined;
     if(path==='images') {
       if(!(data instanceof Uint8Array) || data.byteLength>4194304) throw new Error('元画像は4MB以下にしてください。');
@@ -78,6 +78,14 @@ export function registerAuth(window: BrowserWindow, entryUrl: string) {
     }
     const result=imagePath.test(path)?await response.arrayBuffer():await response.json();
     if(session!==current) throw new Error('利用者が変わりました。');
+    if(path==='slack/connect') {
+      const url=new URL(result.url);
+      const slackConsent=url.origin==='https://slack.com' && url.pathname==='/oauth/v2/authorize';
+      const fixture=url.origin===origin && url.hostname==='127.0.0.1' && url.pathname==='/local/slack/authorize';
+      if(url.username||url.password||(!slackConsent&&!fixture))throw new Error('Slack認可先を確認できませんでした。');
+      await shell.openExternal(url.href);
+      return {ok:true};
+    }
     return result;
   });
   handle('account:save',async(owner,id,day)=>{
