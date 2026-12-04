@@ -54,8 +54,10 @@ export async function changeMonth(env:IconEnv,owner:string,month:string,dates:st
   } else if(action==='approve' && Array.isArray(body.items) && body.items.length>0 && body.items.length<=31) {
     for(const item of body.items) {
       if(!item||!dates.includes(item.day)||typeof item.image!=='string') throw new CalendarError('対象日と画像を確認してください。');
-      batch.push(sql('UPDATE days SET approved=image WHERE owner=? AND day=? AND image=?',owner,item.day,item.image));guard();
     }
+    batch.push(sql(`UPDATE days SET approved=image WHERE owner=? AND (day,image) IN
+      (SELECT json_extract(value,'$.day'),json_extract(value,'$.image') FROM json_each(?))`,owner,JSON.stringify(body.items)),
+      sql('INSERT INTO write_assertion VALUES (changes()=?)',body.items.length),db.prepare('DELETE FROM write_assertion'));
   } else if(action==='cancelMonth') {
     batch.push(sql("UPDATE revisions SET status='discarded' WHERE id=? AND owner=? AND month=? AND status='preview'",id,owner,month));guard();
     batch.push(sql("UPDATE jobs SET state='discarded',lease=NULL WHERE revision=?",id));

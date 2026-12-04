@@ -22,3 +22,11 @@ jobs:
         run: npm run smoke -w @icon-mekuri/worker
       - name: Verify OAuth and account isolation in the built Worker
         run: npm run smoke:auth -w @icon-mekuri/worker
+      - name: Verify duplicate detection against reference artwork
+        run: npm run smoke:fingerprint -w @icon-mekuri/worker
+      - name: Verify revisions, quotas and scheduled Slack delivery locally
+        run: npm run smoke:calendar -w @icon-mekuri/worker
+      - name: Build portable Windows ZIP
+        run: npm run package:win
+      - name: Exercise the extracted desktop package against a local Worker
+        run: npm run test:package

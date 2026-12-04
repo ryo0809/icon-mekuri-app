@@ -39,6 +39,7 @@ const api = createServer(async (req, res) => {
   }
   if (req.url === '/api/users/' + active.userId + '/calendar') return send(200, { userId: active.userId, icons: [] });
   const base='/api/users/'+active.userId+'/';
+  if(req.url===base+'slack/view')return send(200,{zone:'Asia/Tokyo',clock:'00:00',override:null,planned:Date.now(),link:null});
   if(req.url.startsWith(base+'months/')) return send(200,{days:[],jobs:[],revisions:[],deliveries:[],previous:null,remaining:10000,bytes:0,capacity:1e9,waiting:0});
   if(req.url===base+'images') {sources.set(active.userId,raw);return send(201,{id:sourceId});}
   if(req.url===base+'images/'+sourceId && sources.has(active.userId)) {res.writeHead(200,{'Content-Type':'image/png'}).end(sources.get(active.userId));return;}

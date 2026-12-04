@@ -1,6 +1,6 @@
 import { decode, encode, hasPngSignature } from 'fast-png';
 import jpeg from 'jpeg-js';
-import { CalendarError, type Fingerprint } from '../application/calendar';
+import { CalendarError, type Fingerprint } from '../application/calendar.ts';
 
 interface Raster { width: number; height: number; data: Uint8Array }
 export function pixels(bytes: Uint8Array): Raster {
@@ -29,6 +29,13 @@ export function pixels(bytes: Uint8Array): Raster {
 // Area-average onto a square, flattening transparency against white for format-independent comparison.
 function sample(image: Raster, size: number) {
   const data = new Uint8Array(size*size*3);
+  if(image.width===size && image.height===size){
+    for(let i=0;i<size*size;i++){
+      const alpha=image.data[i*4+3]!/255;
+      for(let c=0;c<3;c++)data[i*3+c]=Math.round(image.data[i*4+c]!*alpha+255*(1-alpha));
+    }
+    return data;
+  }
   for (let y=0;y<size;y++) for(let x=0;x<size;x++) {
     const left=Math.floor(x*image.width/size), top=Math.floor(y*image.height/size);
     const right=Math.max(left+1,Math.floor((x+1)*image.width/size));
@@ -44,7 +51,7 @@ function sample(image: Raster, size: number) {
 }
 const hex=(value:Uint8Array)=>Array.from(value, n=>n.toString(16).padStart(2,'0')).join('');
 export function pngAt(image: Raster,size:number) {
-  return encode({width:size,height:size,channels:3,data:sample(image,size)});
+  return encode({width:size,height:size,channels:3,data:sample(image,size)},{zlib:{level:1}});
 }
 export async function fingerprint(image:Raster):Promise<Fingerprint> {
   const grid=sample(image,8);

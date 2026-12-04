@@ -2,7 +2,7 @@
 
 月のテーマと元アイコンから日替わりのイラストを作り、カレンダーで確認・承認してSlackのプロフィールに反映するデスクトップアプリです。[要件定義書](REQUIREMENTS.md)と[初期版の進捗](https://github.com/ryo0809/icon-mekuri-app/issues/18)を参照してください。
 
-Googleでログインすると、本人の当月カレンダーが開きます。端末上のPNG・JPEGを選んで元画像をプレビューできます。
+Googleでログインすると、本人の当月カレンダーが開きます。「設定」で対象月のテーマと元画像を選ぶと、日別に生成できます。Slack接続は任意です。
 
 ## 初回セットアップ
 
@@ -20,7 +20,7 @@ npm ci
 npm run dev
 ```
 
-ViteでReact画面を、TypeScriptでElectronのメインプロセスをビルドしてから起動します。「Googleでログイン」を押し、ブラウザでアカウントを選んでアプリに戻ります。カレンダーの下で元画像をプレビューできます。コードを変更したらウィンドウを閉じ、同じコマンドを再実行してください。ビルド済みのアプリだけを起動するコマンドは `npm run start:desktop` です。
+ViteでReact画面を、TypeScriptでElectronのメインプロセスをビルドしてから起動します。「Googleでログイン」を押し、ブラウザでアカウントを選んでアプリに戻ります。カレンダーの「設定」から元画像をアップロード・生成・前月から引き継ぎできます。コードを変更したらウィンドウを閉じ、同じコマンドを再実行してください。ビルド済みのアプリだけを起動するコマンドは `npm run start:desktop` です。
 
 開発ツール内から起動してElectronがNode.jsとして動作する場合は、起動元のシェルで `ELECTRON_RUN_AS_NODE` を解除してください。PowerShellでは `$env:ELECTRON_RUN_AS_NODE = $null` を実行します。
 
@@ -35,6 +35,17 @@ npm run dev:worker
 
 ブラウザで `http://127.0.0.1:8787/health` を開き、`{"status":"ok"}` が返ることを確認してください。終了はCtrl+Cです。デスクトップとWorkerは個別に起動・検証できます。
 
+## Windows配布ビルドとローカル受け入れ確認
+
+Windows x64向けのポータブルZIPを、同じOS上で無料のElectronランタイムとWindows付属のtarから作成します。ZIPにはビルド済み画面とランタイムを同梱しています。展開後は `IconMekuri.exe` で起動できます。ログインと予約処理には別途Workerが必要です。ローカルレビューでは上記のWorkerを起動したまま使用してください。
+
+```sh
+npm run package:win
+npm run test:package
+```
+
+出力は `dist/packages/IconMekuri-windows-x64.zip` です。パッケージ試験はZIPを一時ディレクトリに展開し、専用のローカルWorkerとテスト用アカウントで実行します。Googleの実認証情報を用意する前にも実行できます。[初回利用・障害時の確認方法](docs/local-review.md)
+
 ## ビルドと検証
 
 ```sh
@@ -43,6 +54,8 @@ npm run build
 npm run smoke -w @icon-mekuri/desktop
 npm run smoke -w @icon-mekuri/worker
 npm run smoke:auth -w @icon-mekuri/worker
+npm run smoke:fingerprint -w @icon-mekuri/worker
+npm run smoke:calendar -w @icon-mekuri/worker
 ```
 
 ビルド先は `apps/desktop/dist` と `apps/worker/dist` です。WorkerのビルドはWranglerのdry runです。スモークテストはGUIを利用できる環境で実行し、ビルド済みのElectronでPNGの表示とセキュリティ設定を確認します。GitHub ActionsでもWindows上で認証・アカウント切替・画像表示・Workerの所有者確認を検証します。

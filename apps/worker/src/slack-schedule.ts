@@ -3,7 +3,7 @@ import {localDate,scheduledAt,nextMidnight} from './application/schedule';
 import {imageBytes} from './adapters/icon-store';
 import {slackCall,unseal,type SlackEnv} from './adapters/slack';
 
-type Target={owner:string;day:string;due:number;scheduled:number;zone:string;image:string|null;approved:string|null;rev:string;secret:string};
+type Target={owner:string;day:string;due:number;scheduled:number;zone:string;image:string|null;approved:string|null;rev:string;secret:string;effectiveClock:string};
 async function next(env:SlackEnv,owner:string):Promise<Target|null> {
   const pref=await env.DB.prepare('SELECT zone,clock FROM slack_preferences WHERE owner=?').bind(owner).first<{zone:string;clock:string}>();
   if(!pref)return null;
@@ -16,7 +16,7 @@ async function next(env:SlackEnv,owner:string):Promise<Target|null> {
     .first<{day:string;image:string|null;approved:string|null;rev:string;secret:string;clock:string|null;retry_at:number|null}>();
   if(!item)return null;
   const scheduled=scheduledAt(item.day,item.clock??pref.clock,pref.zone);
-  return {...item,owner,zone:pref.zone,scheduled,due:Math.max(scheduled,item.retry_at??0)};
+  return {...item,owner,zone:pref.zone,effectiveClock:item.clock??pref.clock,scheduled,due:Math.max(scheduled,item.retry_at??0)};
 }
 async function record(env:SlackEnv,target:Target,status:string,reason:string|null,retry:number|null=null) {
   await env.DB.prepare(`INSERT INTO deliveries(owner,day,scheduled,status,reason,image,finished,retry_at) VALUES (?,?,?,?,?,?,?,?)
@@ -33,7 +33,15 @@ async function deliver(env:SlackEnv,target:Target) {
   const current=await next(env,target.owner);
   if(!current || current.day!==target.day || current.rev!==target.rev || current.image!==target.image ||
     current.approved!==target.image || current.due>Date.now() || localDate(current.zone)!==current.day)return;
-  await record(env,current,'sending','送信中');
+  const claimed=await env.DB.prepare(`INSERT INTO deliveries(owner,day,scheduled,status,reason,image)
+    SELECT d.owner,d.day,?,'sending','送信中',d.image FROM days d JOIN slack_links l ON l.owner=d.owner
+    JOIN slack_preferences p ON p.owner=d.owner LEFT JOIN slack_times t ON t.owner=d.owner AND t.day=d.day
+    WHERE d.owner=? AND d.day=? AND d.image=? AND d.approved=d.image AND l.rev=? AND p.zone=?
+    AND coalesce(t.clock,p.clock)=?
+    ON CONFLICT(owner,day) DO UPDATE SET status='sending',scheduled=excluded.scheduled,reason=excluded.reason,
+    image=excluded.image,retry_at=NULL WHERE deliveries.status='retry'`)
+    .bind(current.scheduled,current.owner,current.day,current.image,current.rev,current.zone,current.effectiveClock).run();
+  if(!claimed.meta.changes)return;
   const form=new FormData();
   form.set('image',new Blob([bytes],{type:'image/png'}),target.day+'.png');
   try{

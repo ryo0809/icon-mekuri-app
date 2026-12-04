@@ -25,7 +25,9 @@ export async function slackSettings(env:SlackEnv,owner:string,request:Request,ac
   } else if(action==='connect') {
     if(!env.SLACK_CLIENT_ID||!env.SLACK_REDIRECT_URI||!env.SLACK_CLIENT_SECRET||!env.SLACK_TOKEN_KEY)throw new CalendarError('Slack認可設定が不足しています。',503);
     const state=randomToken();
-    await db.prepare('INSERT OR REPLACE INTO slack_attempts(state,owner,epoch,expires) VALUES (?,?,?,?)').bind(state,owner,prefs.epoch,Date.now()+300000).run();
+    await db.batch([db.prepare('UPDATE slack_preferences SET epoch=epoch+1 WHERE owner=?').bind(owner),
+      db.prepare('INSERT OR REPLACE INTO slack_attempts(state,owner,epoch,expires) SELECT ?,owner,epoch,? FROM slack_preferences WHERE owner=?')
+        .bind(state,Date.now()+300000,owner)]);
     const url=new URL(env.SLACK_API?'/local/slack/authorize':'https://slack.com/oauth/v2/authorize',env.SLACK_REDIRECT_URI);
     url.search=new URLSearchParams({state,user_scope:'users.profile:write',client_id:env.SLACK_CLIENT_ID,redirect_uri:env.SLACK_REDIRECT_URI}).toString();
     return {url:url.href};

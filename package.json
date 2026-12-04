@@ -13,9 +13,12 @@
     "typecheck": "npm run typecheck --workspaces",
     "build": "npm run build --workspaces",
     "start:desktop": "npm run start -w @icon-mekuri/desktop",
-    "dev": "npm run dev:desktop"
+    "dev": "npm run dev:desktop",
+    "package:win": "npm run build -w @icon-mekuri/desktop && node scripts/package-win.mjs",
+    "test:package": "node scripts/package-acceptance.mjs"
   },
   "devDependencies": {
+    "playwright-core": "1.65.2",
     "typescript": "7.0.2",
     "wrangler": "4.170.0"
   },

@@ -6,8 +6,11 @@ export interface SlackEnv extends IconEnv {
   SLACK_API?:Fetcher;
   SLACK_CLIENT_ID:string;SLACK_CLIENT_SECRET:string;SLACK_REDIRECT_URI:string;SLACK_TOKEN_KEY:string;
 }
-export function refreshAlarm(env:SlackEnv,owner:string) {
-  return env.SLACK_SCHEDULES.get(env.SLACK_SCHEDULES.idFromName(owner)).fetch('https://scheduler.local/refresh',{method:'POST',body:owner});
+export async function refreshAlarm(env:SlackEnv,owner:string) {
+  const ticket=await env.DB.prepare('SELECT ticket FROM schedule_dirty WHERE owner=?').bind(owner).first<string>('ticket');
+  const res=await env.SLACK_SCHEDULES.get(env.SLACK_SCHEDULES.idFromName(owner)).fetch('https://scheduler.local/refresh',{method:'POST',body:owner});
+  if(!res.ok)throw new Error('予約を更新できませんでした。');
+  if(ticket)await env.DB.prepare('DELETE FROM schedule_dirty WHERE owner=? AND ticket=?').bind(owner,ticket).run();
 }
 export async function slackCall(env:SlackEnv,method:string,body:FormData|URLSearchParams,token?:string) {
   const url='https://slack.com/api/'+method;
