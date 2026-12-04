@@ -3,6 +3,7 @@ import { createHash,randomBytes } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { readFile } from 'node:fs/promises';
 import { createTestHarness } from 'wrangler';
+import { decode } from 'fast-png';
 
 const harness=createTestHarness({workers:[{configPath:'wrangler.jsonc'},{configPath:'wrangler.mocks.jsonc'}]});
 try {
@@ -42,7 +43,22 @@ try {
   await until("SELECT count(*) n FROM jobs WHERE state='applied'",29);
   const job=await env.DB.prepare('SELECT id,image FROM jobs ORDER BY day LIMIT 1').first();
   await env.GENERATION_QUEUE.send({id:job.id});
-  assert.equal((await alice('images/'+job.image)).status,200);
+  async function readImage(id) {
+    const response = await alice('images/' + id);
+    assert.equal(response.status, 200);
+    return decode(new Uint8Array(await response.arrayBuffer()));
+  }
+  const reference = await readImage(source);
+  const generated = await readImage(job.image);
+  assert.equal(reference.width, 448);
+  assert.equal(generated.width, 512);
+  const inset = (generated.width - reference.width) / 2;
+  for (let y = 0; y < reference.height; y++) {
+    const width = reference.width * 3;
+    const start = ((y + inset) * generated.width + inset) * 3;
+    assert.deepEqual(generated.data.subarray(start, start + width),
+      reference.data.subarray(y * width, (y + 1) * width), 'Daily icon must preserve the reference artwork');
+  }
   assert.equal(await env.DB.prepare('SELECT count(*) AS n FROM fingerprints').first('n'),29);
   const day=month+'-01';
   const action=async(name,body)=>alice('months/'+month+'/'+name,body);

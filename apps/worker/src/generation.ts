@@ -39,7 +39,11 @@ export async function runJob(env:IconEnv,id:string) {
     const rev=await env.DB.prepare('SELECT source,theme FROM revisions WHERE id=? AND owner=?').bind(job.revision,job.owner).first<{source:string;theme:string}>();
     if(!rev) throw new Error('missing revision');
     const source=await imageBytes(env,job.owner,rev.source);
-    const prompt=`Keep the same subject and facial features. Draw a new avatar for ${job.day}, theme: ${rev.theme}. Choose a distinctive large prop, pose, palette and scene. No text.`;
+    const prompt = [
+      'Edit the supplied reference avatar. Preserve the subject, face, markings, silhouette, pose, framing, original colors and illustration style.',
+      `For ${job.day}, express the theme "${rev.theme}" through one small decorative detail near the edge or in the background.`,
+      'Keep the subject unobstructed and recognizable at icon size. No text.',
+    ].join(' ');
     const image=await saveImage(env,job.owner,await generate(env,prompt,source),true);
     const finish=env.DB.prepare(`UPDATE jobs SET image=?,state=?,reason=NULL,lease=NULL WHERE id=? AND lease=? AND state='running'`)
       .bind(image,job.kind==='initial'?'applied':'ready',id,lease);
