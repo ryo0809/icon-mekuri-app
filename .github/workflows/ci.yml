@@ -16,5 +16,9 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build
-      - name: Verify desktop preview in Electron
+      - name: Verify desktop login and preview in Electron
         run: npm run smoke -w @icon-mekuri/desktop
+      - name: Verify local Cloudflare bindings and mock integrations
+        run: npm run smoke -w @icon-mekuri/worker
+      - name: Verify OAuth and account isolation in the built Worker
+        run: npm run smoke:auth -w @icon-mekuri/worker

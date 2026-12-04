@@ -13,16 +13,18 @@
 | `apps/desktop/src/adapters` | ユースケースが定義した型をブラウザのFile、Image、Blob URLで実装する。 |
 | `apps/desktop/src/ui` | Reactで操作・結果・エラーを表示し、ユーザー操作を注入されたユースケースに渡す。 |
 | `apps/desktop/src/main.tsx` | アダプターとユースケースを組み立てて画面に渡す。 |
-| `apps/desktop/electron` | ウィンドウとOSのライフサイクルを扱う。 |
-| `apps/worker/src/index.ts` | HTTPからの入口。現段階の疎通応答はここで完結する。 |
+| `apps/desktop/electron` | ウィンドウ、システムブラウザ、ループバック受信、セッションと用途別IPCを扱う。 |
+| `apps/worker/src/index.ts` | HTTPからの入口。セッションと所有者を検証し、ログインのユースケースにD1・Googleアダプターを渡す。 |
 
 ドメインとアプリケーション層はNode.js、DOM、Electron、React、CloudflareのAPIから独立させる。`tsconfig.core.json` はこの2層を標準のECMAScript型だけで検査する。将来の承認・予約ルールは内側に置き、D1・KV・Slack・Workers AIはユースケースが必要とするポートの外部実装としてWorkerの入口で組み合わせる。実際に使う機能に合わせてポートを定義する。
 
 ## Electronと個人データ
 
-レンダラーはサンドボックスとコンテキスト分離を有効にし、Node連携を無効にする。現段階のファイル操作は利用者が選んだファイルのプレビューだけで、ブラウザ標準のファイル選択で足りる。将来ネイティブ操作が必要になったときは、用途ごとの最小限のIPCとメイン側の入力検証を追加する。
+レンダラーはサンドボックスとコンテキスト分離を有効にし、Node連携を無効にする。現段階のファイル操作は利用者が選んだファイルのプレビューだけで、ブラウザ標準のファイル選択で足りる。認証IPCは用途ごとに公開し、メイン側で送信元ウィンドウ・メインフレーム・URLを検証する。
 
 画像を切り替えたり画面を閉じたりした際にBlob URLを解放する。Electronのメインモジュールでは `app.whenReady()` をトップレベルawaitで待つと初期化が停止するため、準備完了後の処理をコールバックに登録する。Slack・Googleの秘密値と個人トークンはWorker側で扱う。
+
+個人データのAPIは `/api/users/:userId/` に追加し、認証済みの所有者IDで各レコードの読み書きも絞り込む。KV画像を公開するときも、先にD1で所有者を検証する。アカウントの切替時には画面配下の元画像とBlob URLを破棄する。認証の変更はビルド後に `npm run smoke:auth -w @icon-mekuri/worker` とElectronのスモークテストで検証する。
 
 ## Wranglerの依存更新
 
@@ -36,5 +38,5 @@ Wranglerをルートの開発依存として管理し、Miniflareが固定する
 
 1. ルートで `npm run typecheck` と `npm run build` を実行する。
 2. デスクトップを変更した場合は `npm run smoke -w @icon-mekuri/desktop` でビルド済みの画面を確認する。
-3. Workerを変更した場合は `npm run dev:worker` で起動し、該当するHTTP応答を確認する。開発基盤の確認は `GET /health` で行う。
+3. Workerを変更した場合は `npm run smoke -w @icon-mekuri/worker` で隔離したローカル環境のD1・KV・Queues・SQLite・AIおよびSlackのモックを確認する。配備用設定とモックの境界は [Cloudflareの開発・手動配備ガイド](docs/cloudflare.md) を参照する。その後、 `npm run dev:worker` で起動し、該当するHTTP応答を確認する。開発基盤の確認は `GET /health` で行う。
 4. 依存関係の向き、検証方法、運用上の前提が変わったら、同じ変更でこのガイドとREADMEの該当箇所を更新する。

@@ -1,5 +1,56 @@
 {
-  "name": "icon-mekuri-api",
+  "name": "icon-mekuri-local",
   "main": "src/index.ts",
-  "compatibility_date": "2026-04-01"
+  "compatibility_date": "2026-04-01",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "SLACK_SCHEDULES",
+        "class_name": "SlackSchedule"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "SlackSchedule"
+      ]
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "icon-mekuri-local",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "ICON_IMAGES",
+      "id": "00000000000000000000000000000001"
+    }
+  ],
+  "queues": {
+    "producers": [
+      {
+        "binding": "GENERATION_QUEUE",
+        "queue": "icon-mekuri-generation-local"
+      }
+    ]
+  },
+  "services": [
+    {
+      "binding": "AI",
+      "service": "icon-mekuri-mocks",
+      "entrypoint": "LocalAI"
+    },
+    {
+      "binding": "SLACK_API",
+      "service": "icon-mekuri-mocks"
+    }
+  ],
+  "workers_dev": false,
+  "preview_urls": false
 }

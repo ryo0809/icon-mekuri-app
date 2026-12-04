@@ -1,0 +1,16 @@
+{
+  "name": "icon-mekuri-mocks",
+  "main": "local/mocks.ts",
+  "compatibility_date": "2026-04-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "rules": [
+    {
+      "type": "Data",
+      "globs": [
+        "**/fixture.png"
+      ],
+      "fallthrough": true
+    }
+  ]
+}

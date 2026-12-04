@@ -1,11 +1,66 @@
+import { completeLogin } from './application/login';
+import { authorizationUrl, identify, type GoogleConfig } from './adapters/google';
+import { digest, sessionStore } from './adapters/sessions';
+export { SlackSchedule } from './slack-schedule';
+
+type Env = GoogleConfig & { DB: D1Database };
+const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
+const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+const denied = () => json({ error: 'unauthorized' }, 401);
+
+async function auth(request: Request, env: Env, path: string) {
+  if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return json({ error: 'login_unavailable' }, 503);
+  if (request.headers.get('Content-Type')?.split(';')[0]?.trim().toLowerCase() !== 'application/json') {
+    return json({ error: 'expected_json' }, 415);
+  }
+  const body = await request.json<Record<string, unknown>>().catch(() => null);
+  if (!body || typeof body !== 'object') return json({ error: 'invalid_request' }, 400);
+  const store = sessionStore(env.DB);
+  if (path === '/auth/start') {
+    const { challenge, redirect } = body;
+    const loopback = typeof redirect === 'string' && /^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})\/$/.exec(redirect);
+    if (typeof challenge !== 'string' || !tokenPattern.test(challenge) || typeof redirect !== 'string' ||
+        !loopback || Number(loopback[1]) > 65535) {
+      return json({ error: 'invalid_request' }, 400);
+    }
+    const { state, nonce } = await store.begin(challenge, redirect);
+    return json({ state, url: authorizationUrl(env.GOOGLE_CLIENT_ID, redirect, challenge, state, nonce) });
+  }
+  const { code, verifier, state } = body;
+  if (typeof code !== 'string' || !code || code.length > 4096 || typeof verifier !== 'string' ||
+      !tokenPattern.test(verifier) || typeof state !== 'string' || !tokenPattern.test(state)) {
+    return json({ error: 'invalid_request' }, 400);
+  }
+  const result = await completeLogin({ ...store, identify: (c, v, a) => identify(env, c, v, a) },
+    state, await digest(verifier), code, verifier);
+  return result ? json(result) : denied();
+}
+
 export default {
-  fetch(request: Request): Response {
-    if (new URL(request.url).pathname !== '/health') {
-      return new Response('Not found', { status: 404 });
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const path = new URL(request.url).pathname;
+    if (path === '/health') {
+      return request.method === 'GET' ? json({ status: 'ok' }) : new Response(null, { status: 405, headers: { Allow: 'GET' } });
     }
-    if (request.method !== 'GET') {
-      return new Response(null, { status: 405, headers: { Allow: 'GET' } });
+    if (path === '/auth/start' || path === '/auth/exchange') return auth(request, env, path);
+    if (!path.startsWith('/api/')) return new Response(null, { status: 404 });
+    const match = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(request.headers.get('Authorization') ?? '');
+    if (!match?.[1]) return denied();
+    const store = sessionStore(env.DB);
+    const hash = await digest(match[1]);
+    const userId = await store.lookup(hash);
+    if (!userId) return denied();
+    if (path === '/api/session' && request.method === 'DELETE') {
+      await store.revoke(hash);
+      return new Response(null, { status: 204 });
     }
-    return Response.json({ status: 'ok' });
+    // All personal routes share this owner check before reading or writing any resources.
+    const [, , group, owner, resource] = path.split('/');
+    if (group !== 'users' || owner !== encodeURIComponent(userId)) return json({ error: 'not_found' }, 404);
+    if (resource === 'calendar' && path === `/api/users/${owner}/calendar` && request.method === 'GET') {
+      return json({ userId, icons: [] });
+    }
+    return json({ error: 'not_found' }, 404);
   },
 };
