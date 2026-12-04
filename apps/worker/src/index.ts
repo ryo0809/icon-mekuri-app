@@ -1,9 +1,13 @@
 import { completeLogin } from './application/login';
 import { authorizationUrl, identify, type GoogleConfig } from './adapters/google';
 import { digest, sessionStore } from './adapters/sessions';
+import { CalendarError } from './application/calendar';
+import type { IconEnv } from './adapters/icon-store';
+import { personalApi,reply } from './calendar-api';
+import { dispatchDue, runJob } from './generation';
 export { SlackSchedule } from './slack-schedule';
 
-type Env = GoogleConfig & { DB: D1Database };
+type Env = GoogleConfig & IconEnv;
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const denied = () => json({ error: 'unauthorized' }, 401);
@@ -38,6 +42,13 @@ async function auth(request: Request, env: Env, path: string) {
 }
 
 export default {
+  async scheduled(_event:ScheduledController,env:Env) {await dispatchDue(env);},
+  async queue(batch:MessageBatch<{id:string}>,env:Env) {
+    for(const message of batch.messages) {
+      if(typeof message.body?.id==='string') await runJob(env,message.body.id);
+      message.ack();
+    }
+  },
   async fetch(request: Request, env: Env): Promise<Response> {
     const path = new URL(request.url).pathname;
     if (path === '/health') {
@@ -61,6 +72,11 @@ export default {
     if (resource === 'calendar' && path === `/api/users/${owner}/calendar` && request.method === 'GET') {
       return json({ userId, icons: [] });
     }
-    return json({ error: 'not_found' }, 404);
+    try {return await personalApi(request,env,userId,path.split('/').slice(4));}
+    catch(error) {
+      if(error instanceof CalendarError) return reply({error:error.message},error.status);
+      if(error instanceof SyntaxError) return reply({error:'JSONの形式を確認してください。'},400);
+      throw error;
+    }
   },
 };

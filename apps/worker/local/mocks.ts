@@ -1,5 +1,5 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
-import fixture from './fixture.png';
+import { encode } from 'fast-png';
 
 type MultipartInput = { multipart: { body: ReadableStream; contentType: string } };
 
@@ -10,7 +10,19 @@ export class LocalAI extends WorkerEntrypoint {
       headers: { 'content-type': input.multipart.contentType },
     }).formData();
     if (!form.get('prompt')) throw new Error('Missing prompt');
-    return { image: btoa(String.fromCharCode(...new Uint8Array(fixture))) };
+    // Unique seeded fixtures exercise the same perceptual checks as generated images.
+    let seed=Number(form.get('seed')) || 12;
+    const next=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed>>>24;};
+    const side=Number(form.get('width'))||512, data=new Uint8Array(side*side*3);
+    const palette=Uint8Array.from({length:48},next);
+    for(let y=0;y<side;y++) for(let x=0;x<side;x++) {
+      const tile=Math.floor(y*4/side)*4+Math.floor(x*4/side);
+      for(let c=0;c<3;c++) data[(y*side+x)*3+c]=palette[tile*3+c]!;
+    }
+    const png=encode({width:side,height:side,data,channels:3});
+    let binary='';
+    for(let i=0;i<png.length;i+=8192) binary+=String.fromCharCode(...png.subarray(i,i+8192));
+    return {image:btoa(binary)};
   }
 }
 

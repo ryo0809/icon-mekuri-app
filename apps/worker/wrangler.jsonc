@@ -38,6 +38,14 @@
         "binding": "GENERATION_QUEUE",
         "queue": "icon-mekuri-generation-local"
       }
+    ],
+    "consumers": [
+      {
+        "queue": "icon-mekuri-generation-local",
+        "max_batch_size": 1,
+        "max_batch_timeout": 1,
+        "max_concurrency": 1
+      }
     ]
   },
   "services": [
@@ -52,5 +60,10 @@
     }
   ],
   "workers_dev": false,
-  "preview_urls": false
+  "preview_urls": false,
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  }
 }

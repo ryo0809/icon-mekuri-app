@@ -38,9 +38,22 @@
         "binding": "GENERATION_QUEUE",
         "queue": "icon-mekuri-generation"
       }
+    ],
+    "consumers": [
+      {
+        "queue": "icon-mekuri-generation",
+        "max_batch_size": 1,
+        "max_batch_timeout": 1,
+        "max_concurrency": 1
+      }
     ]
   },
   "ai": {
     "binding": "AI"
+  },
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
   }
 }
