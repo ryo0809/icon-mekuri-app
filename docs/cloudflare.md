@@ -19,7 +19,7 @@ npm run dev:worker
 | ICON_IMAGES | ローカルKV | Workers KV。アクセスはWorker経由 |
 | GENERATION_QUEUE | ローカルの送信元とコンシューマー | Cloudflare Queuesで日別ジョブを処理 |
 | SLACK_SCHEDULES | SlackScheduleクラスのSQLiteストレージ | SQLite版Durable Objects。ユーザー別アラームで次の切替を予約 |
-| AI | LocalAIがmultipart入力を読み、seedごとに異なるテスト用PNGを返す | Workers AIのネイティブバインディング |
+| AI | LOCAL_AIが元画像から試験用PNGを生成する。通常のローカル起動ではNeuronsを予約しない | Workers AIのネイティブバインディング |
 | SLACK_API | サービスバインディング経由でテスト用users.setPhotoを呼ぶ | 本人のOAuth認可でSlack Web APIを呼ぶ |
 
 通常の開発は `wrangler.jsonc` と `wrangler.mocks.jsonc` を一緒に起動する。実AIの消費やSlackプロフィールの変更は発生しない。画像の品質・消費量を確認する場合は[別の実測手順](evaluations/workers-ai/README.md)を使う。

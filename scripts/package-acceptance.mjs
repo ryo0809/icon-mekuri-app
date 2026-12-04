@@ -78,6 +78,8 @@ try{
   const click=name=>page.getByRole('button',{name,exact:true}).click();
   await click('Googleでログイン');await click('設定');
   await page.getByLabel('元画像をアップロード').setInputFiles(resolve('docs/evaluations/workers-ai/source.jpg'));
+  await DB.prepare("INSERT INTO usage(date,neurons) VALUES (?,10000) ON CONFLICT(date) DO UPDATE SET neurons=10000")
+    .bind(new Date().toISOString().slice(0,10)).run();
   await click('この月のアイコンを生成');
   await page.getByRole('button',{name:'PNGを保存',exact:true}).waitFor({timeout:60000});
   await click('PNGを保存');
@@ -85,6 +87,10 @@ try{
   const saved=await readFile(savePath);assert.equal(saved.readUInt32BE(16),512);
   await click('この版を承認');await click('この日を再生成');
   await page.getByRole('button',{name:'承認して差し替え'}).waitFor({timeout:60000});
+  await click('候補を破棄して再生成');
+  await page.getByRole('button',{name:'承認して差し替え'}).waitFor({timeout:60000});
+  assert.equal(await DB.prepare("SELECT count(*) AS n FROM jobs WHERE kind='daily' AND state='discarded'").first('n'),1);
+  assert.equal(await DB.prepare("SELECT count(*) AS n FROM days WHERE approved IS NOT NULL AND approved=image").first('n'),1);
   await click('承認して差し替え');
   await click('設定');await click('Slackに接続');await page.getByText(/接続先 ローカル試験/).waitFor();
   await click('接続を解除');await click('ログアウト');await click('Googleでログイン');

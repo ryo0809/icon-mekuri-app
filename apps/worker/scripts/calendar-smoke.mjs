@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { createTestHarness } from 'wrangler';
 import { decode } from 'fast-png';
 
-const harness=createTestHarness({workers:[{configPath:'wrangler.jsonc'},{configPath:'wrangler.mocks.jsonc'}]});
+const harness=createTestHarness({workers:[{configPath:'wrangler.jsonc',vars:{SIMULATE_AI_QUOTA:'true'}},{configPath:'wrangler.mocks.jsonc'}]});
 try {
   await harness.listen();
   const worker=harness.getWorker('icon-mekuri-local');

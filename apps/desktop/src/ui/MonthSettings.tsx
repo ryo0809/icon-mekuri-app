@@ -26,7 +26,7 @@ export function MonthSettings({owner,month,day,data,done,sync}:Props) {
         await window.account.workspace(owner,'months/'+month,{theme,source});await sync();done();
       })}>{current?'月全体の変更案を生成':'この月のアイコンを生成'}</button>
     </fieldset>
-    <p>本日の推定AI残量 {data.remaining.toLocaleString()} Neurons ・ 自分の待ち件数 {data.waiting}</p>
+    <p>{data.localAiWithoutQuota ? 'ローカル模擬生成（AI利用枠の消費なし）' : `本日の推定AI残量 ${data.remaining.toLocaleString()} Neurons`} ・ 自分の待ち件数 {data.waiting}</p>
     <p>全体の画像保存量 {(data.bytes/1000000).toFixed(2)} / {data.capacity/1000000} MB ・ 本日のKV読み取り {data.reads}、書き込み {data.writes}</p>
     <SlackSettings day={day} owner={owner}/>
     {error&&<p role="alert">{error}</p>}

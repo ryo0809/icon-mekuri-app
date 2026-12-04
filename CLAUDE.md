@@ -30,6 +30,8 @@
 
 Wranglerをルートの開発依存として管理し、Miniflareが固定するwsの修正版をルートのoverridesで指定する（GHSA-37g9-w4hg-h9qr）。Wrangler更新時は上流の固定バージョンを確認し、修正版に移行済みならoverrideを外して `npm ci`、`npm ls ws`、`npm audit`、ローカルWorkerの起動を確認する。
 
+ローカル生成の接続先は `LOCAL_AI`、配備用は `AI`。カレンダーの結合テストでは `SIMULATE_AI_QUOTA=true` で本番相当の上限と再開を検証する。
+
 ## Workers AIの実測
 
 実APIを使う検証は [評価手順](docs/evaluations/workers-ai/README.md) に従い、通常の起動やCIとは独立して実行する。Analyticsには集計遅延がある。件数が揃うまでは計測コマンドだけを再実行し、日次枠の判定には未計上の生成分も考慮する。

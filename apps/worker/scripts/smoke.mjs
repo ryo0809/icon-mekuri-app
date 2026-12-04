@@ -17,7 +17,7 @@ try {
   const form = new FormData();
   form.set('prompt', 'local fixture');
   const encoded = new Response(form);
-  const result = await env.AI.run('@cf/black-forest-labs/flux-2-klein-4b', {
+  const result = await env.LOCAL_AI.run('@cf/black-forest-labs/flux-2-klein-4b', {
     multipart: { body: encoded.body, contentType: encoded.headers.get('content-type') },
   });
   const image = Buffer.from(result.image, 'base64');

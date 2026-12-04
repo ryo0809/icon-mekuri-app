@@ -35,6 +35,7 @@ function MonthPanel({month,owner}:{month:string;owner:string}) {
   const dates=Array.from({length:count},(_,i)=>month+'-'+String(i+1).padStart(2,'0'));
   const entry=data?.days.find(d=>d.day===day), preview=data?.revisions.find(r=>r.status==='preview');
   const jobs=data?.jobs.filter(j=>j.day===day)??[];
+  const dailyJob=jobs.find(job=>job.kind==='daily');
   const delivered=data?.deliveries.find(d=>d.day===day);
   return <>
     <nav aria-label="機能"><button aria-pressed={!settings} onClick={()=>setSettings(false)}>カレンダー</button>
@@ -65,13 +66,14 @@ function MonthPanel({month,owner}:{month:string;owner:string}) {
         {entry?.image?<><IconImage key={entry.image} owner={owner} id={entry.image} label="現在の画像"/>
           <button onClick={()=>perform(()=>window.account.save(owner,entry.image!,day))}>PNGを保存</button>
           <button disabled={!!entry.approved} onClick={()=>change('approve',{items:[{day,image:entry.image}]})}>この版を承認</button>
-          <button disabled={jobs.some(j=>j.kind==='daily')} onClick={()=>change('regenerate',{day,image:entry.image})}>この日を再生成</button>
+          {!dailyJob&&<button onClick={()=>change('regenerate',{day,image:entry.image})}>この日を再生成</button>}
         </>:<p>現在の画像はありません。</p>}</fieldset>
         {jobs.map(job=><fieldset key={job.id} disabled={busy}><legend>{job.kind==='preview'?'月の変更案':job.kind==='daily'?'日別の変更案':'初回生成'}</legend>
           <p>{jobLabels[job.state]} {job.reason} {job.state==='waiting'&&new Date(job.due).toLocaleString()}</p>
           {job.image&&<IconImage owner={owner} id={job.image} label="変更案"/>}
           {['failed','waiting'].includes(job.state)&&<button onClick={()=>change('retry',{id:job.id})}>この日を再試行</button>}
           {job.kind==='daily'&&<>{job.state==='ready'&&<>
+            <button onClick={()=>change('regenerate',{id:job.id,day,image:entry?.image})}>候補を破棄して再生成</button>
             <button onClick={()=>change('adopt',{id:job.id,day,image:job.image})}>この版を採用</button>
             <button onClick={()=>change('adopt',{id:job.id,day,image:job.image,approve:true})}>承認して差し替え</button></>}
             <button onClick={()=>change('discardDay',{id:job.id})}>候補を破棄</button></>}

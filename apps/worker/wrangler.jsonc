@@ -50,7 +50,7 @@
   },
   "services": [
     {
-      "binding": "AI",
+      "binding": "LOCAL_AI",
       "service": "icon-mekuri-mocks",
       "entrypoint": "LocalAI"
     },

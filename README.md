@@ -35,6 +35,8 @@ npm run dev:worker
 
 ブラウザで `http://127.0.0.1:8787/health` を開き、`{"status":"ok"}` が返ることを確認してください。終了はCtrl+Cです。デスクトップとWorkerは個別に起動・検証できます。
 
+ローカル開発では模擬AIを使用し、日別の再生成でWorkers AIの利用枠を消費しません。
+
 ## Windows配布ビルドとローカル受け入れ確認
 
 Windows x64向けのポータブルZIPを、同じOS上で無料のElectronランタイムとWindows付属のtarから作成します。ZIPにはビルド済み画面とランタイムを同梱しています。展開後は `IconMekuri.exe` で起動できます。ログインと予約処理には別途Workerが必要です。ローカルレビューでは上記のWorkerを起動したまま使用してください。

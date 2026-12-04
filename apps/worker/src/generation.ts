@@ -1,13 +1,23 @@
 import { CalendarError, dailyBudget, quotaPerImage, storageBudget, tomorrow, utcDay } from './application/calendar';
 import { imageBytes, saveImage, type IconEnv } from './adapters/icon-store';
 
+const budgetWaitReason = '本日のAI無料枠の回復待ちです。';
+
+export function usesLocalAiWithoutQuota(env: IconEnv) {
+  return !!env.LOCAL_AI && env.SIMULATE_AI_QUOTA !== 'true';
+}
+
 export async function generate(env:IconEnv,prompt:string, reference?:ArrayBuffer) {
   const space=await env.DB.prepare('SELECT coalesce(sum(bytes),0) AS n FROM images').first<number>('n');
   if(Number(space)>=storageBudget)throw new CalendarError('画像の保存枠が不足しています。',507);
-  const budget=await env.DB.prepare(`INSERT INTO usage(date,neurons) VALUES (?,?)
-    ON CONFLICT(date) DO UPDATE SET neurons=neurons+excluded.neurons WHERE neurons+excluded.neurons<=?`)
-    .bind(utcDay(),quotaPerImage,dailyBudget).run();
-  if(!budget.meta.changes) throw new CalendarError('本日のAI無料枠の回復待ちです。',429);
+  const ai = env.LOCAL_AI ?? env.AI;
+  if (!ai) throw new CalendarError('画像生成の接続先が設定されていません。', 503);
+  if (!usesLocalAiWithoutQuota(env)) {
+    const budget = await env.DB.prepare(`INSERT INTO usage(date,neurons) VALUES (?,?)
+      ON CONFLICT(date) DO UPDATE SET neurons=neurons+excluded.neurons WHERE neurons+excluded.neurons<=?`)
+      .bind(utcDay(), quotaPerImage, dailyBudget).run();
+    if (!budget.meta.changes) throw new CalendarError(budgetWaitReason, 429);
+  }
   const form=new FormData();
   const size=reference?'512':'448';
   form.set('width',size); form.set('height',size);
@@ -16,7 +26,7 @@ export async function generate(env:IconEnv,prompt:string, reference?:ArrayBuffer
   if(reference) form.set('input_image_0',new Blob([reference],{type:'image/png'}),'reference.png');
   const payload=new Response(form);
   try {
-    const output=await env.AI.run('@cf/black-forest-labs/flux-2-klein-4b',{
+    const output=await ai.run('@cf/black-forest-labs/flux-2-klein-4b',{
       multipart:{body:payload.body!,contentType:payload.headers.get('content-type')!}});
     return Uint8Array.from(atob(output.image),c=>c.charCodeAt(0));
   } catch(error) {
@@ -25,6 +35,10 @@ export async function generate(env:IconEnv,prompt:string, reference?:ArrayBuffer
   }
 }
 export async function dispatchDue(env:IconEnv) {
+  if (usesLocalAiWithoutQuota(env)) {
+    await env.DB.prepare("UPDATE jobs SET due=0 WHERE state='waiting' AND reason=? AND due>?")
+      .bind(budgetWaitReason, Date.now()).run();
+  }
   const rows=await env.DB.prepare(`SELECT id FROM jobs WHERE state IN ('queued','waiting','running') AND due<=? ORDER BY due,rowid LIMIT 50`).bind(Date.now()).all<{id:string}>();
   if(rows.results.length) await env.GENERATION_QUEUE.sendBatch(rows.results.map(body=>({body})));
 }
