@@ -1,26 +1,9 @@
-import { useEffect, useState, type ComponentProps } from 'react';
-import { SourcePreview } from './SourcePreview';
+import { useEffect, useState } from 'react';
+import { Workspace } from './Workspace';
 import { LoginScreen, type LoginMode } from './LoginScreen';
 
 type Mode = LoginMode | 'member';
-const days = ['日', '月', '火', '水', '木', '金', '土'];
-
-function Calendar() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const offset = new Date(year, month, 1).getDay();
-  const count = new Date(year, month + 1, 0).getDate();
-  return <section aria-labelledby="month">
-    <h2 id="month">{year}年{month + 1}月のカレンダー</h2>
-    <div className="calendar">{days.map(day => <b key={day}>{day}</b>)}
-      {Array.from({ length: offset }, (_, index) => <span key={'blank' + index} />)}
-      {Array.from({ length: count }, (_, index) => <span key={index} aria-current={now.getDate() === index + 1 ? 'date' : undefined}>{index + 1}</span>)}
-    </div>
-  </section>;
-}
-
-export function App(props: ComponentProps<typeof SourcePreview>) {
+export function App() {
   const [mode, setMode] = useState<Mode>('checking');
   const [calendar, setCalendar] = useState<AccountCalendar | null>(null);
   const [message, setMessage] = useState('');
@@ -91,10 +74,5 @@ export function App(props: ComponentProps<typeof SourcePreview>) {
       onLogin={signIn} onCancel={() => void window.account.cancel()} onLogout={signOut}
       onRetry={() => { setMessage(''); setMode('checking'); }} />;
   }
-  return <main key={calendar.userId}>
-    <h1>アイコンめくり</h1>
-    <button onClick={signOut}>ログアウト</button>
-    <Calendar />
-    <SourcePreview {...props} />
-  </main>;
+  return <Workspace key={calendar.userId} owner={calendar.userId} logout={signOut}/>;
 }

@@ -1,4 +1,5 @@
-import { ipcMain, shell, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
+import { writeFile } from 'node:fs/promises';
+import { ipcMain, dialog, shell, type BrowserWindow, type IpcMainInvokeEvent } from 'electron';
 import { apiOrigin, login, type Session } from './login.js';
 
 export function registerAuth(window: BrowserWindow, entryUrl: string) {
@@ -6,11 +7,11 @@ export function registerAuth(window: BrowserWindow, entryUrl: string) {
   let session: Session | undefined;
   let pending: AbortController | undefined;
   const channels: string[] = [];
-  function handle(channel: string, action: () => unknown) {
-    ipcMain.handle(channel, (event: IpcMainInvokeEvent) => {
+  function handle(channel: string, action: (...args: unknown[]) => unknown) {
+    ipcMain.handle(channel, (event: IpcMainInvokeEvent,...args:unknown[]) => {
       if (event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame ||
           event.senderFrame.url !== entryUrl) throw new Error('Invalid sender');
-      return action();
+      return action(...args);
     });
     channels.push(channel);
   }
@@ -51,6 +52,45 @@ export function registerAuth(window: BrowserWindow, entryUrl: string) {
     const calendar = await response.json();
     if (calendar.userId !== current.userId) throw new Error('カレンダーの利用者を確認できませんでした。');
     return session === current ? { userId: current.userId, expiresAt: current.expiresAt } : null;
+  });
+  handle('account:workspace', async (owner, path, data) => {
+    const current=session;
+    if (!current || current.userId!==owner || current.expiresAt<=Date.now()) throw new Error('再ログインしてください。');
+    const imagePath=/^images\/[0-9a-f-]{36}(?:\/thumb)?$/;
+    const monthPath=/^months\/(?:19|20)\d\d-(?:0[1-9]|1[0-2])(?:\/(?:approve|adopt|regenerate|retry|discardDay|cancelMonth|adoptMonth))?$/;
+    if(typeof path!=='string' || !(monthPath.test(path)||imagePath.test(path)||['images','source'].includes(path))) throw new Error('不明な操作です。');
+    let body:BodyInit|undefined;
+    if(path==='images') {
+      if(!(data instanceof Uint8Array) || data.byteLength>4194304) throw new Error('元画像は4MB以下にしてください。');
+      body=new Uint8Array(data);
+    } else if(data!==undefined) {
+      body=JSON.stringify(data);
+      if(body.length>16384) throw new Error('入力が長すぎます。');
+    }
+    const response=await fetch(origin+'/api/users/'+encodeURIComponent(current.userId)+'/'+path,{
+      method:body===undefined?'GET':'POST', redirect:'error',signal:AbortSignal.timeout(60000),
+      headers:{Authorization:'Bearer '+current.token,'Content-Type':path==='images'?'application/octet-stream':'application/json'},
+      ...(body===undefined?{}:{body}),
+    });
+    if(!response.ok) {
+      const result=await response.json().catch(()=>({}));
+      throw new Error(typeof result.error==='string'?result.error:'処理に失敗しました。');
+    }
+    const result=imagePath.test(path)?await response.arrayBuffer():await response.json();
+    if(session!==current) throw new Error('利用者が変わりました。');
+    return result;
+  });
+  handle('account:save',async(owner,id,day)=>{
+    const current=session;
+    if(!current || current.userId!==owner || typeof id!=='string' || !/^[0-9a-f-]{36}$/.test(id) ||
+      typeof day!=='string' || !/^\d{4}-\d\d-\d\d$/.test(day)) throw new Error('画像を選んでください。');
+    const response=await request('/api/users/'+encodeURIComponent(current.userId)+'/images/'+id,'GET',current);
+    if(!response.ok || session!==current) throw new Error('画像を取得できませんでした。');
+    const bytes=new Uint8Array(await response.arrayBuffer());
+    const output=await dialog.showSaveDialog(window,{defaultPath:day+'.png',filters:[{name:'PNG画像',extensions:['png']}]});
+    if(output.canceled || !output.filePath || session!==current) return false;
+    await writeFile(output.filePath,bytes);
+    return true;
   });
   handle('account:logout', async () => {
     const current = session;

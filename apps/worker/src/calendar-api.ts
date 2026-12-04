@@ -1,5 +1,6 @@
 import { CalendarError, monthDays } from './application/calendar';
 import { imageBytes, saveImage, type IconEnv } from './adapters/icon-store';
+import { monthView,changeMonth } from './month-actions';
 import { generate } from './generation';
 
 export const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}});
@@ -20,6 +21,8 @@ export async function personalApi(request:Request,env:IconEnv,owner:string,parts
   if(resource!=='months'||!key) throw new CalendarError('見つかりません。',404);
   const days=monthDays(key);
   if(!days.length) throw new CalendarError('対象月が正しくありません。');
+  if(request.method==='GET' && !action) return reply(await monthView(env,owner,key));
+  if(request.method==='POST' && action) return reply(await changeMonth(env,owner,key,days,action,await request.json()));
   if(request.method==='POST' && !action) {
     const data=await request.json<{source:string;theme?:string}>();
     const theme=data.theme?.trim() || '季節の風景';
