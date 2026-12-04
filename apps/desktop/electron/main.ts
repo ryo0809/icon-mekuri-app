@@ -1,5 +1,6 @@
 import { app, BrowserWindow, session } from 'electron';
-import { fileURLToPath } from 'node:url';
+import { registerAuth } from './auth-ipc.js';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const entryPage = fileURLToPath(new URL('../renderer/index.html', import.meta.url));
 
@@ -11,6 +12,7 @@ async function openWindow() {
     minHeight: 480,
     backgroundColor: '#f5f2ea',
     webPreferences: {
+      preload: fileURLToPath(new URL('./preload.cjs', import.meta.url)),
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
@@ -18,6 +20,7 @@ async function openWindow() {
   });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event) => event.preventDefault());
+  registerAuth(window, pathToFileURL(entryPage).href);
   await window.loadFile(entryPage);
 }
 
