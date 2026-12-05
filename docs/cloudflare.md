@@ -19,10 +19,10 @@ npm run dev:worker
 | ICON_IMAGES | ローカルKV | Workers KV。アクセスはWorker経由 |
 | GENERATION_QUEUE | ローカルの送信元とコンシューマー | Cloudflare Queuesで日別ジョブを処理 |
 | SLACK_SCHEDULES | SlackScheduleクラスのSQLiteストレージ | SQLite版Durable Objects。ユーザー別アラームで次の切替を予約 |
-| AI | LocalAIがmultipart入力を読み、seedごとに異なるテスト用PNGを返す | Workers AIのネイティブバインディング |
+| AI | LOCAL_AIが元画像から試験用PNGを生成する。通常のローカル起動ではNeuronsを予約しない | Workers AIのネイティブバインディング |
 | SLACK_API | サービスバインディング経由でテスト用users.setPhotoを呼ぶ | 本人のOAuth認可でSlack Web APIを呼ぶ |
 
-通常の開発は `wrangler.jsonc` と `wrangler.mocks.jsonc` を一緒に起動する。実AIの消費やSlackプロフィールの変更は発生しない。画像の品質・消費量を確認する場合は[別の実測手順](evaluations/workers-ai/README.md)を使う。
+通常の開発は `wrangler.jsonc` と `wrangler.mocks.jsonc` を一緒に起動する。実AIの消費やSlackプロフィールの変更は発生しない。アプリから実AIを使うレビューでは `npm run dev:worker:ai` を実行し、設定で「Workers AIで描き直す」を選ぶ。アカウント全体の利用量を計測する場合は[実測手順](evaluations/workers-ai/README.md)を使う。
 
 ## 手動配備
 
@@ -62,7 +62,7 @@ npx wrangler deploy --config wrangler.production.jsonc
 
 ## 無料枠の制約
 
-- Workers AIはアカウント全体で1日10,000 Neurons。上限時は生成を保留し、翌日の枠で再開する方針。標準設定から実AIへ問い合わせるのは本番バインディングだけ。[公式料金](https://developers.cloudflare.com/workers-ai/platform/pricing/)
+- Workers AIはアカウント全体で1日10,000 Neurons。上限時は生成を保留し、翌日の枠で再開する方針。ローカルでは `dev:worker:ai` で画像編集用のリモートバインディングを有効にし、設定で実AIを選択した新しい生成にだけ利用する。[公式料金](https://developers.cloudflare.com/workers-ai/platform/pricing/)
 - KVの無料ストレージはアカウント全体で1 GB。D1には保存容量・行の読み書きの上限がある。[KV料金](https://developers.cloudflare.com/kv/platform/pricing/)・[D1料金](https://developers.cloudflare.com/d1/platform/pricing/)
 - Queuesの無料枠は1日10,000操作で、メッセージ保持は24時間。生成処理では未完了日の状態をD1に保存する。[Queues料金](https://developers.cloudflare.com/queues/platform/pricing/)・[保持期間](https://developers.cloudflare.com/queues/platform/limits/)
 - Durable ObjectsはSQLite版を使う。無料枠を使い切ると該当操作はエラーになる。今回の構成にはプラン変更、有料ストレージへの切替、CIからの自動配備は含まれない。課金はアカウントの契約に従うため、既に有料のアカウントでは配備前にプランを確認する。[Durable Objects料金](https://developers.cloudflare.com/durable-objects/platform/pricing/)

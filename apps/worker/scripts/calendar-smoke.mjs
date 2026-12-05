@@ -3,8 +3,9 @@ import { createHash,randomBytes } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { readFile } from 'node:fs/promises';
 import { createTestHarness } from 'wrangler';
+import { decode } from 'fast-png';
 
-const harness=createTestHarness({workers:[{configPath:'wrangler.jsonc'},{configPath:'wrangler.mocks.jsonc'}]});
+const harness=createTestHarness({workers:[{configPath:'wrangler.jsonc',vars:{SIMULATE_AI_QUOTA:'true'}},{configPath:'wrangler.mocks.jsonc'}]});
 try {
   await harness.listen();
   const worker=harness.getWorker('icon-mekuri-local');
@@ -42,7 +43,23 @@ try {
   await until("SELECT count(*) n FROM jobs WHERE state='applied'",29);
   const job=await env.DB.prepare('SELECT id,image FROM jobs ORDER BY day LIMIT 1').first();
   await env.GENERATION_QUEUE.send({id:job.id});
-  assert.equal((await alice('images/'+job.image)).status,200);
+  async function readImage(id) {
+    const response = await alice('images/' + id);
+    assert.equal(response.status, 200);
+    return decode(new Uint8Array(await response.arrayBuffer()));
+  }
+  const reference = await readImage(source);
+  const generated = await readImage(job.image);
+  assert.equal(reference.width, 448);
+  assert.equal(generated.width, 512);
+  // The face region should still resemble the source; the scene must also change inside the former frame.
+  const distance = (x,y) => {
+    const p = (y * 512 + x) * 3, q = (Math.floor(y * 448 / 512) * 448 + Math.floor(x * 448 / 512)) * 3;
+    return (Math.abs(generated.data[p]-reference.data[q]) + Math.abs(generated.data[p+1]-reference.data[q+1]) + Math.abs(generated.data[p+2]-reference.data[q+2])) / 3;
+  };
+  let changedSamples = 0, samples = 0;
+  for (let y=48; y<464; y+=4) for(let x=48; x<464; x+=4){samples++; if(distance(x,y)>18) changedSamples++;}
+  assert.ok(changedSamples / samples > 0.12, 'Daily generation must change artwork inside the frame');
   assert.equal(await env.DB.prepare('SELECT count(*) AS n FROM fingerprints').first('n'),29);
   const day=month+'-01';
   const action=async(name,body)=>alice('months/'+month+'/'+name,body);
@@ -50,6 +67,10 @@ try {
   assert.equal((await action('regenerate',{day,image:job.image})).status,200);
   await until("SELECT count(*) n FROM jobs WHERE state='ready'",1);
   const daily=await env.DB.prepare("SELECT id,image FROM jobs WHERE state='ready'").first();
+  // Switching to an unavailable real model must preserve the preview the user was comparing.
+  assert.equal((await action('regenerate',{day,id:daily.id,image:job.image,cloudEdit:true})).status,503);
+  assert.equal(await env.DB.prepare('SELECT state FROM jobs WHERE id=?').bind(daily.id).first('state'),'ready');
+  assert.equal(await env.DB.prepare("SELECT count(*) n FROM jobs WHERE cloud_edit=1").first('n'),0);
   assert.equal((await action('adopt',{...daily,day,approve:true})).status,200);
   assert.equal((await action('approve',{items:[{day,image:job.image}]})).status,409);
   const view=await (await alice('months/'+month)).json();

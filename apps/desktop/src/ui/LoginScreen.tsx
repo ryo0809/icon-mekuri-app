@@ -42,7 +42,7 @@ export function LoginScreen({ mode, message, onLogin, onCancel, onRetry, onLogou
         <div className="login-copy" aria-live="polite" aria-atomic="true">
           <h1>{titles[mode]}</h1>
           {mode === 'guest' && <p>あなたの日替わりアイコンを、<wbr />カレンダーで確認できます。</p>}
-          {mode === 'login' && <p>Googleで認証を完了したら、このアプリに戻ってください。</p>}
+          {mode === 'login' && <p>Googleでの操作が終わると、アイコンめくりが自動で開きます。</p>}
           {message && <p className="login-notice">{message}</p>}
         </div>
         <div className="login-actions">

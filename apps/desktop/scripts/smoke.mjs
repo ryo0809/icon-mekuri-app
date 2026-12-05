@@ -53,7 +53,12 @@ shell.openExternal = async (value) => {
   back.searchParams.set('state', url.searchParams.get('state'));
   if (callbackMode === 'cancel') back.searchParams.set('error', 'access_denied');
   else back.searchParams.set('code', 'test-code');
-  assert.equal((await fetch(back)).status, 200);
+  const response = await fetch(back);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  const nonce = html.match(/<script nonce="([^"]+)"/)?.[1];
+  assert.ok(nonce && response.headers.get('content-security-policy')?.includes("script-src 'nonce-" + nonce + "'"));
+  assert.ok(html.includes('window.close()'));
 };
 
 app.setPath('userData', mkdtempSync(join(tmpdir(), 'icon-mekuri-smoke-')));
@@ -88,6 +93,7 @@ async function verify(window) {
   await click('設定');
   await waitFor("Boolean(document.querySelector('input[type=file]'))");
   assert.equal(active.userId, 'user-1');
+  assert.ok(window.isVisible(), 'Browser return should show the hidden app');
   assert.equal(await web.executeJavaScript('typeof window.require'), 'undefined');
   await web.executeJavaScript(`(async () => {
     const canvas = document.createElement('canvas');

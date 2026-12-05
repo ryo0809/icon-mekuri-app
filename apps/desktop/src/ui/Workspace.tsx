@@ -5,6 +5,8 @@ import {initialMonth,jobLabels,shiftMonth,type MonthData} from './month-data';
 
 export function Workspace({owner,logout}:{owner:string;logout:()=>void}) {
   const [month,setMonth]=useState(initialMonth);
+  const [cloudEdit,setCloudEdit]=useState(()=>localStorage.getItem('image-editor:'+owner)==='cloud');
+  function chooseEditor(cloud:boolean){setCloudEdit(cloud);localStorage.setItem('image-editor:'+owner,cloud?'cloud':'preview');}
   return <main className="workspace"><header><h1>アイコンめくり</h1><button onClick={logout}>ログアウト</button></header>
     <nav aria-label="表示月">
       <button disabled={month==='0001-01'} onClick={()=>setMonth(shiftMonth(month,-1))}>前月</button>
@@ -13,10 +15,10 @@ export function Workspace({owner,logout}:{owner:string;logout:()=>void}) {
       }}/>
       <button disabled={month==='9999-12'} onClick={()=>setMonth(shiftMonth(month,1))}>翌月</button>
     </nav>
-    <MonthPanel key={month} month={month} owner={owner}/>
+    <MonthPanel key={month} month={month} owner={owner} cloudEdit={cloudEdit} chooseEditor={chooseEditor}/>
   </main>;
 }
-function MonthPanel({month,owner}:{month:string;owner:string}) {
+function MonthPanel({month,owner,cloudEdit,chooseEditor}:{month:string;owner:string;cloudEdit:boolean;chooseEditor:(cloud:boolean)=>void}) {
   const [data,setData]=useState<MonthData>(),[day,setDay]=useState(month+'-01'),[settings,setSettings]=useState(false);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState<Record<string,string>>({});
   const reload=useCallback(async()=>{setData(await window.account.workspace(owner,'months/'+month) as MonthData);},[owner,month]);
@@ -35,13 +37,14 @@ function MonthPanel({month,owner}:{month:string;owner:string}) {
   const dates=Array.from({length:count},(_,i)=>month+'-'+String(i+1).padStart(2,'0'));
   const entry=data?.days.find(d=>d.day===day), preview=data?.revisions.find(r=>r.status==='preview');
   const jobs=data?.jobs.filter(j=>j.day===day)??[];
+  const dailyJob=jobs.find(job=>job.kind==='daily');
   const delivered=data?.deliveries.find(d=>d.day===day);
   return <>
     <nav aria-label="機能"><button aria-pressed={!settings} onClick={()=>setSettings(false)}>カレンダー</button>
       <button aria-pressed={settings} onClick={()=>setSettings(true)}>設定</button></nav>
     {error&&<p role="alert">{error}</p>}
     {!data?<p role="status">月のデータを読み込み中…</p>:settings?
-      <MonthSettings day={day} owner={owner} data={data} month={month} done={()=>setSettings(false)} sync={reload}/>:
+      <MonthSettings cloudEdit={cloudEdit} chooseEditor={chooseEditor} day={day} owner={owner} data={data} month={month} done={()=>setSettings(false)} sync={reload}/>:
       <><section><h2 id="month">{month} のカレンダー</h2>
         {!data.revisions.length&&<p>「設定」で元アイコンを選ぶと、この月の画像を生成できます。</p>}
         <div className="month-grid">
@@ -61,17 +64,19 @@ function MonthPanel({month,owner}:{month:string;owner:string}) {
         })}>選択した版を一括承認</button>
       </section><section><h2>{day} の詳細</h2>
         <button onClick={()=>setSettings(true)}>この日の設定</button>
+        <p>生成方法　{cloudEdit || !data.localAiWithoutQuota ? 'Workers AIで描き直す' : 'ローカルの合成プレビュー'}</p>
         <fieldset disabled={busy}><legend>現在の画像</legend>
         {entry?.image?<><IconImage key={entry.image} owner={owner} id={entry.image} label="現在の画像"/>
           <button onClick={()=>perform(()=>window.account.save(owner,entry.image!,day))}>PNGを保存</button>
           <button disabled={!!entry.approved} onClick={()=>change('approve',{items:[{day,image:entry.image}]})}>この版を承認</button>
-          <button disabled={jobs.some(j=>j.kind==='daily')} onClick={()=>change('regenerate',{day,image:entry.image})}>この日を再生成</button>
+          {!dailyJob&&<button onClick={()=>change('regenerate',{day,image:entry.image,cloudEdit})}>この日を再生成</button>}
         </>:<p>現在の画像はありません。</p>}</fieldset>
         {jobs.map(job=><fieldset key={job.id} disabled={busy}><legend>{job.kind==='preview'?'月の変更案':job.kind==='daily'?'日別の変更案':'初回生成'}</legend>
           <p>{jobLabels[job.state]} {job.reason} {job.state==='waiting'&&new Date(job.due).toLocaleString()}</p>
           {job.image&&<IconImage owner={owner} id={job.image} label="変更案"/>}
           {['failed','waiting'].includes(job.state)&&<button onClick={()=>change('retry',{id:job.id})}>この日を再試行</button>}
           {job.kind==='daily'&&<>{job.state==='ready'&&<>
+            <button onClick={()=>change('regenerate',{id:job.id,day,image:entry?.image,cloudEdit})}>候補を破棄して再生成</button>
             <button onClick={()=>change('adopt',{id:job.id,day,image:job.image})}>この版を採用</button>
             <button onClick={()=>change('adopt',{id:job.id,day,image:job.image,approve:true})}>承認して差し替え</button></>}
             <button onClick={()=>change('discardDay',{id:job.id})}>候補を破棄</button></>}

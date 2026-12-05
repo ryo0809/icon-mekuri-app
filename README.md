@@ -22,7 +22,7 @@ npm run dev
 
 ViteでReact画面を、TypeScriptでElectronのメインプロセスをビルドしてから起動します。「Googleでログイン」を押し、ブラウザでアカウントを選んでアプリに戻ります。カレンダーの「設定」から元画像をアップロード・生成・前月から引き継ぎできます。コードを変更したらウィンドウを閉じ、同じコマンドを再実行してください。ビルド済みのアプリだけを起動するコマンドは `npm run start:desktop` です。
 
-開発ツール内から起動してElectronがNode.jsとして動作する場合は、起動元のシェルで `ELECTRON_RUN_AS_NODE` を解除してください。PowerShellでは `$env:ELECTRON_RUN_AS_NODE = $null` を実行します。
+`npm run dev` と `npm run start:desktop` は、開発ツールのターミナルでもElectronをデスクトップアプリとして起動します。
 
 ## ローカルWorkerを起動する
 
@@ -34,6 +34,10 @@ npm run dev:worker
 ```
 
 ブラウザで `http://127.0.0.1:8787/health` を開き、`{"status":"ok"}` が返ることを確認してください。終了はCtrl+Cです。デスクトップとWorkerは個別に起動・検証できます。
+
+通常のローカル起動は合成プレビューを使用します。**元画像をもとに実AIで描き直す**場合は、CloudflareにWranglerでログインし、上の `npm run dev:worker` の代わりにリポジトリ直下で `npm run dev:worker:ai` を実行してください。Electronの「設定」→「画像の生成方法」で「Workers AIで描き直す」を選び、カレンダーから1日を再生成できます。
+
+この設定で新しく指示した生成は、元画像とテーマをCloudflareに送信してWorkers AIの枠を使用します。カレンダー、画像保存、Slackの試験先はローカルです。[実画像とローカル試験の手順](docs/local-review.md)
 
 ## Windows配布ビルドとローカル受け入れ確認
 

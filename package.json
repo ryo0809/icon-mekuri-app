@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev:desktop": "npm run dev -w @icon-mekuri/desktop",
+    "dev:worker:ai": "npm run dev:ai -w @icon-mekuri/worker",
     "dev:worker": "npm run dev -w @icon-mekuri/worker",
     "typecheck": "npm run typecheck --workspaces",
     "build": "npm run build --workspaces",

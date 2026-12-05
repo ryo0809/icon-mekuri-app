@@ -27,7 +27,7 @@ export function pixels(bytes: Uint8Array): Raster {
 }
 
 // Area-average onto a square, flattening transparency against white for format-independent comparison.
-function sample(image: Raster, size: number) {
+export function sampleRgb(image: Raster, size: number) {
   const data = new Uint8Array(size*size*3);
   if(image.width===size && image.height===size){
     for(let i=0;i<size*size;i++){
@@ -51,12 +51,12 @@ function sample(image: Raster, size: number) {
 }
 const hex=(value:Uint8Array)=>Array.from(value, n=>n.toString(16).padStart(2,'0')).join('');
 export function pngAt(image: Raster,size:number) {
-  return encode({width:size,height:size,channels:3,data:sample(image,size)},{zlib:{level:1}});
+  return encode({width:size,height:size,channels:3,data:sampleRgb(image,size)},{zlib:{level:1}});
 }
 export async function fingerprint(image:Raster):Promise<Fingerprint> {
-  const grid=sample(image,8);
+  const grid=sampleRgb(image,8);
   const light=Array.from({length:64},(_,i)=>grid[i*3]!*.299+grid[i*3+1]!*.587+grid[i*3+2]!*.114);
   const mean=light.reduce((sum,n)=>sum+n,0)/64;
-  return {hash:hex(new Uint8Array(await crypto.subtle.digest('SHA-256',sample(image,32)))),
-    signature:light.map(n=>n>=mean?'1':'0').join(''),colors:hex(sample(image,4))};
+  return {hash:hex(new Uint8Array(await crypto.subtle.digest('SHA-256',sampleRgb(image,32)))),
+    signature:light.map(n=>n>=mean?'1':'0').join(''),colors:hex(sampleRgb(image,4))};
 }

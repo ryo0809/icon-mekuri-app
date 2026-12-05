@@ -1,3 +1,4 @@
+import { cloudEditorAvailable, requestedCloudEdit, usesLocalAiWithoutQuota } from './generation';
 import {scheduledAt} from './application/schedule';
 import { monthDays,CalendarError, dailyBudget, storageBudget, utcDay } from './application/calendar';
 import type { IconEnv } from './adapters/icon-store';
@@ -24,6 +25,7 @@ export async function monthView(env:IconEnv,owner:string,month:string) {
     for(const day of monthDays(month))plans[day]=scheduledAt(day,overrides.get(day)??prefs.clock,prefs.zone);
   }
   return {plans,revisions:revs!.results,days:days!.results,jobs:jobs!.results,deliveries:deliveries!.results,
+    localAiWithoutQuota:usesLocalAiWithoutQuota(env),cloudEditorAvailable:await cloudEditorAvailable(env),
     previous:previous!.results[0]?.source??null,remaining:dailyBudget-Number(meter?.neurons??0),
     reads:meter?.reads??0,writes:meter?.writes??0,bytes:capacity!.results[0]?.bytes,capacity:storageBudget,waiting:waiting!.results[0]?.n};
 }
@@ -38,10 +40,17 @@ export async function changeMonth(env:IconEnv,owner:string,month:string,dates:st
   const image=typeof body.image==='string'?body.image:'';
   const push:string[]=[];
   if(action==='regenerate' && dates.includes(day)) {
+    const cloudEdit = await requestedCloudEdit(env,body.cloudEdit);
     const job=crypto.randomUUID();
-    batch.push(sql(`INSERT INTO jobs(id,owner,day,revision,kind,base_image)
-      SELECT ?,d.owner,d.day,r.id,'daily',d.image FROM days d JOIN revisions r ON r.owner=d.owner AND r.month=? AND r.status='current'
-      WHERE d.owner=? AND d.day=? AND d.image=?`,job,month,owner,day,image));guard();push.push(job);
+    if (id) {
+      batch.push(sql(`UPDATE jobs SET state='discarded' WHERE id=? AND owner=? AND day=? AND kind='daily'
+        AND state='ready' AND base_image=? AND revision IN
+        (SELECT id FROM revisions WHERE owner=? AND month=? AND status='current')`, id,owner,day,image,owner,month));
+      guard();
+    }
+    batch.push(sql(`INSERT INTO jobs(id,owner,day,revision,kind,base_image,cloud_edit)
+      SELECT ?,d.owner,d.day,r.id,'daily',d.image,? FROM days d JOIN revisions r ON r.owner=d.owner AND r.month=? AND r.status='current'
+      WHERE d.owner=? AND d.day=? AND d.image=?`,job,Number(cloudEdit),month,owner,day,image));guard();push.push(job);
   } else if(action==='retry') {
     batch.push(sql(`UPDATE jobs SET state='queued',reason=NULL,due=0,attempts=0 WHERE id=? AND owner=? AND substr(day,1,7)=? AND state IN ('failed','waiting')`,id,owner,month));guard();push.push(id);
   } else if(action==='discardDay') {

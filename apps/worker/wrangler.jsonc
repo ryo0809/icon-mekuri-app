@@ -49,8 +49,9 @@
     ]
   },
   "services": [
+    { "binding": "CLOUD_IMAGE_EDITOR", "service": "icon-mekuri-mocks", "entrypoint": "CloudImageEditor" },
     {
-      "binding": "AI",
+      "binding": "LOCAL_AI",
       "service": "icon-mekuri-mocks",
       "entrypoint": "LocalAI"
     },

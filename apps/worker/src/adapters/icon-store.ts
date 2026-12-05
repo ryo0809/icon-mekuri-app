@@ -1,9 +1,13 @@
 import { CalendarError, resembles, storageBudget, utcDay, type Fingerprint } from '../application/calendar.ts';
 import { pixels, pngAt, fingerprint } from './image-codec.ts';
 
+interface ImageGenerator {
+  run(model:string,input:{multipart:{body:ReadableStream;contentType:string}}):Promise<{image:string}>;
+}
 export interface IconEnv {
  DB:D1Database; ICON_IMAGES:KVNamespace; GENERATION_QUEUE:Queue<{id:string}>;
- AI:{run(model:string,input:{multipart:{body:ReadableStream;contentType:string}}):Promise<{image:string}>};
+ AI?:ImageGenerator; LOCAL_AI?:ImageGenerator;
+ CLOUD_IMAGE_EDITOR?:ImageGenerator & {available():Promise<boolean>}; SIMULATE_AI_QUOTA?:string;
 }
 export async function remember(db:D1Database, value:Fingerprint) {
   // With at most five changed bits, at least one of these six bands is identical.

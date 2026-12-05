@@ -1,0 +1,1 @@
+motifs.png is a sprite sheet assembled from the 128px Noto Emoji PNG artwork, © Google, under the Apache License 2.0. The tile order is listed in scene.ts. [Original artwork, v2.047](https://github.com/googlefonts/noto-emoji/tree/v2.047/png/128) · [License](LICENSE)

@@ -11,7 +11,7 @@ export function apiOrigin(value = 'http://127.0.0.1:8787') {
 
 export interface Session { token: string; userId: string; expiresAt: number }
 
-export async function login(origin: string, openBrowser: (url: string) => Promise<void>, signal: AbortSignal): Promise<Session> {
+export async function login(origin: string, openBrowser: (url: string) => Promise<void>, signal: AbortSignal, onBrowserReturn: () => void): Promise<Session> {
   const verifier = randomBytes(32).toString('base64url');
   const challenge = createHash('sha256').update(verifier).digest('base64url');
   let state: string | undefined;
@@ -27,8 +27,12 @@ export async function login(origin: string, openBrowser: (url: string) => Promis
       return;
     }
     state = undefined;
-    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store',
-      'Referrer-Policy': 'no-referrer' }).end('アイコンめくりに戻ってください。このタブは閉じられます。');
+    const nonce = randomBytes(16).toString('base64');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+      'Referrer-Policy': 'no-referrer', 'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; base-uri 'none'; frame-ancestors 'none'` })
+      .end(`<!doctype html><html lang="ja"><meta charset="utf-8"><title>アイコンめくり</title>
+        <p>認証結果をアイコンめくりに渡しました。このタブは閉じて構いません。</p>
+        <script nonce="${nonce}">history.replaceState(null, '', '/'); window.close();</script></html>`);
     receive(parameters.has('error') ? null : parameters.get('code'));
   });
   const abort = () => receive(null);
@@ -58,6 +62,7 @@ export async function login(origin: string, openBrowser: (url: string) => Promis
     await openBrowser(url.href);
     const code = await callback;
     signal.throwIfAborted();
+    onBrowserReturn();
     if (!code) throw new Error('ログインをキャンセルしました。');
     const session = await post('/auth/exchange', { state: start.state, verifier, code });
     if (typeof session.userId !== 'string' || !session.userId || typeof session.token !== 'string' ||
