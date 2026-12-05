@@ -67,6 +67,10 @@ try {
   assert.equal((await action('regenerate',{day,image:job.image})).status,200);
   await until("SELECT count(*) n FROM jobs WHERE state='ready'",1);
   const daily=await env.DB.prepare("SELECT id,image FROM jobs WHERE state='ready'").first();
+  // Switching to an unavailable real model must preserve the preview the user was comparing.
+  assert.equal((await action('regenerate',{day,id:daily.id,image:job.image,cloudEdit:true})).status,503);
+  assert.equal(await env.DB.prepare('SELECT state FROM jobs WHERE id=?').bind(daily.id).first('state'),'ready');
+  assert.equal(await env.DB.prepare("SELECT count(*) n FROM jobs WHERE cloud_edit=1").first('n'),0);
   assert.equal((await action('adopt',{...daily,day,approve:true})).status,200);
   assert.equal((await action('approve',{items:[{day,image:job.image}]})).status,409);
   const view=await (await alice('months/'+month)).json();

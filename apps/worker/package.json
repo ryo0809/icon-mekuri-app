@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "dev:ai": "wrangler dev --ip 127.0.0.1 -c wrangler.jsonc -c wrangler.ai-local.jsonc",
     "dev": "wrangler dev --local --ip 127.0.0.1 -c wrangler.jsonc -c wrangler.mocks.jsonc",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "build": "wrangler deploy --dry-run --config wrangler.production.example.jsonc --outdir dist",

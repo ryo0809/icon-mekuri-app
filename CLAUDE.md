@@ -30,7 +30,7 @@
 
 Wranglerをルートの開発依存として管理し、Miniflareが固定するwsの修正版をルートのoverridesで指定する（GHSA-37g9-w4hg-h9qr）。Wrangler更新時は上流の固定バージョンを確認し、修正版に移行済みならoverrideを外して `npm ci`、`npm ls ws`、`npm audit`、ローカルWorkerの起動を確認する。
 
-ローカル生成の接続先は `LOCAL_AI`、配備用は `AI`。カレンダーの結合テストでは `SIMULATE_AI_QUOTA=true` で本番相当の上限と再開を検証する。
+ローカルの模擬生成は `LOCAL_AI`、実AIによるローカルレビューは `CLOUD_IMAGE_EDITOR`、配備用は `AI` を使う。キューに入れる際に実AIの選択をジョブに保存し、再配送時もその指定を使う。カレンダーの結合テストでは `SIMULATE_AI_QUOTA=true` で本番相当の上限と再開を検証する。
 
 ## Workers AIの実測
 

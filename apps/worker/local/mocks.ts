@@ -1,3 +1,4 @@
+export { CloudImageEditor } from './cloud-image-editor';
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { encode } from 'fast-png';
 import { pixels, sampleRgb } from '../src/adapters/image-codec';

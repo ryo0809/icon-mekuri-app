@@ -7,12 +7,24 @@ export function usesLocalAiWithoutQuota(env: IconEnv) {
   return !!env.LOCAL_AI && env.SIMULATE_AI_QUOTA !== 'true';
 }
 
-export async function generate(env:IconEnv,prompt:string, edit?:{reference:ArrayBuffer; day:string; theme:string}) {
+export async function cloudEditorAvailable(env:IconEnv) {
+  return !!env.AI || !!(await env.CLOUD_IMAGE_EDITOR?.available());
+}
+
+export async function requestedCloudEdit(env:IconEnv, requested:unknown) {
+  if (requested === undefined || requested === false) return false;
+  if (requested !== true) throw new CalendarError('画像の生成方法を確認してください。');
+  if (!await cloudEditorAvailable(env)) throw new CalendarError('AI編集用のWorkerを起動してください。', 503);
+  return true;
+}
+
+export async function generate(env:IconEnv,prompt:string, edit?:{reference:ArrayBuffer; day:string; theme:string}, cloudEdit=false) {
   const space=await env.DB.prepare('SELECT coalesce(sum(bytes),0) AS n FROM images').first<number>('n');
   if(Number(space)>=storageBudget)throw new CalendarError('画像の保存枠が不足しています。',507);
-  const ai = env.LOCAL_AI ?? env.AI;
+  if (cloudEdit && !await cloudEditorAvailable(env)) throw new CalendarError('AI編集用のWorkerを起動してください。', 503);
+  const ai = cloudEdit ? (env.AI ?? env.CLOUD_IMAGE_EDITOR) : (env.LOCAL_AI ?? env.AI);
   if (!ai) throw new CalendarError('画像生成の接続先が設定されていません。', 503);
-  if (!usesLocalAiWithoutQuota(env)) {
+  if (cloudEdit || !usesLocalAiWithoutQuota(env)) {
     const budget = await env.DB.prepare(`INSERT INTO usage(date,neurons) VALUES (?,?)
       ON CONFLICT(date) DO UPDATE SET neurons=neurons+excluded.neurons WHERE neurons+excluded.neurons<=?`)
       .bind(utcDay(), quotaPerImage, dailyBudget).run();
@@ -25,7 +37,7 @@ export async function generate(env:IconEnv,prompt:string, edit?:{reference:Array
   form.set('prompt',prompt);
   if (edit) {
     form.set('input_image_0',new Blob([edit.reference],{type:'image/png'}),'reference.png');
-    if (env.LOCAL_AI) { form.set('local_theme',edit.theme); form.set('local_day',edit.day); }
+    if (!cloudEdit && env.LOCAL_AI) { form.set('local_theme',edit.theme); form.set('local_day',edit.day); }
   }
   const payload=new Response(form);
   try {
@@ -39,7 +51,7 @@ export async function generate(env:IconEnv,prompt:string, edit?:{reference:Array
 }
 export async function dispatchDue(env:IconEnv) {
   if (usesLocalAiWithoutQuota(env)) {
-    await env.DB.prepare("UPDATE jobs SET due=0 WHERE state='waiting' AND reason=? AND due>?")
+    await env.DB.prepare("UPDATE jobs SET due=0 WHERE cloud_edit=0 AND state='waiting' AND reason=? AND due>?")
       .bind(budgetWaitReason, Date.now()).run();
   }
   const rows=await env.DB.prepare(`SELECT id FROM jobs WHERE state IN ('queued','waiting','running') AND due<=? ORDER BY due,rowid LIMIT 50`).bind(Date.now()).all<{id:string}>();
@@ -50,7 +62,7 @@ export async function runJob(env:IconEnv,id:string) {
   const job=await env.DB.prepare(`UPDATE jobs SET state='running',lease=?,due=?,attempts=attempts+1 WHERE id=?
     AND state IN ('queued','waiting','running') AND due<=? AND EXISTS
     (SELECT 1 FROM revisions WHERE id=jobs.revision AND status IN ('current','preview')) RETURNING *`)
-    .bind(lease,now+10*60_000,id,now).first<{owner:string;revision:string;day:string;kind:string;attempts:number}>();
+    .bind(lease,now+10*60_000,id,now).first<{owner:string;revision:string;day:string;kind:string;attempts:number;cloud_edit:number}>();
   if(!job) return;
   try {
     const rev=await env.DB.prepare('SELECT source,theme FROM revisions WHERE id=? AND owner=?').bind(job.revision,job.owner).first<{source:string;theme:string}>();
@@ -59,10 +71,11 @@ export async function runJob(env:IconEnv,id:string) {
     const prompt = [
       'Illustrate the same recognizable subject. Preserve facial features, distinctive markings, characteristic colors and drawing style.',
       `For ${job.day}, show the subject taking part in this theme: "${rev.theme}". If seasonal, use the season of that date.`,
-      'Redraw the pose, clothing or held object and the setting together so the theme reads at avatar size. Keep the face clear.',
+      'Paint one cohesive new scene. Change the gesture and viewpoint; show the subject naturally interacting with something from the theme.',
+      'Match pose, perspective, light, shadows and textures across the figure, clothing and background. Avoid stickers, floating props, collage and pasted-on accessories. Keep the face recognizable.',
       'Create a distinct daily illustration. No lettering or decorative frame.',
     ].join(' ');
-    const image=await saveImage(env,job.owner,await generate(env,prompt,{reference:source,day:job.day,theme:rev.theme}),true);
+    const image=await saveImage(env,job.owner,await generate(env,prompt,{reference:source,day:job.day,theme:rev.theme},!!job.cloud_edit),true);
     const finish=env.DB.prepare(`UPDATE jobs SET image=?,state=?,reason=NULL,lease=NULL WHERE id=? AND lease=? AND state='running'`)
       .bind(image,job.kind==='initial'?'applied':'ready',id,lease);
     const batch=[finish];

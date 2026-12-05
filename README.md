@@ -35,7 +35,9 @@ npm run dev:worker
 
 ブラウザで `http://127.0.0.1:8787/health` を開き、`{"status":"ok"}` が返ることを確認してください。終了はCtrl+Cです。デスクトップとWorkerは個別に起動・検証できます。
 
-ローカル開発では模擬AIを使用し、日別の再生成でWorkers AIの利用枠を消費しません。
+通常のローカル起動は合成プレビューを使用します。**元画像をもとに実AIで描き直す**場合は、CloudflareにWranglerでログインし、上の `npm run dev:worker` の代わりにリポジトリ直下で `npm run dev:worker:ai` を実行してください。Electronの「設定」→「画像の生成方法」で「Workers AIで描き直す」を選び、カレンダーから1日を再生成できます。
+
+この設定で新しく指示した生成は、元画像とテーマをCloudflareに送信してWorkers AIの枠を使用します。カレンダー、画像保存、Slackの試験先はローカルです。[実画像とローカル試験の手順](docs/local-review.md)
 
 ## Windows配布ビルドとローカル受け入れ確認
 

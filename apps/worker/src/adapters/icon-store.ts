@@ -6,7 +6,8 @@ interface ImageGenerator {
 }
 export interface IconEnv {
  DB:D1Database; ICON_IMAGES:KVNamespace; GENERATION_QUEUE:Queue<{id:string}>;
- AI?:ImageGenerator; LOCAL_AI?:ImageGenerator; SIMULATE_AI_QUOTA?:string;
+ AI?:ImageGenerator; LOCAL_AI?:ImageGenerator;
+ CLOUD_IMAGE_EDITOR?:ImageGenerator & {available():Promise<boolean>}; SIMULATE_AI_QUOTA?:string;
 }
 export async function remember(db:D1Database, value:Fingerprint) {
   // With at most five changed bits, at least one of these six bands is identical.
