@@ -7,7 +7,7 @@ export function usesLocalAiWithoutQuota(env: IconEnv) {
   return !!env.LOCAL_AI && env.SIMULATE_AI_QUOTA !== 'true';
 }
 
-export async function generate(env:IconEnv,prompt:string, reference?:ArrayBuffer) {
+export async function generate(env:IconEnv,prompt:string, edit?:{reference:ArrayBuffer; day:string; theme:string}) {
   const space=await env.DB.prepare('SELECT coalesce(sum(bytes),0) AS n FROM images').first<number>('n');
   if(Number(space)>=storageBudget)throw new CalendarError('画像の保存枠が不足しています。',507);
   const ai = env.LOCAL_AI ?? env.AI;
@@ -19,11 +19,14 @@ export async function generate(env:IconEnv,prompt:string, reference?:ArrayBuffer
     if (!budget.meta.changes) throw new CalendarError(budgetWaitReason, 429);
   }
   const form=new FormData();
-  const size=reference?'512':'448';
+  const size=edit?'512':'448';
   form.set('width',size); form.set('height',size);
   form.set('seed',String(crypto.getRandomValues(new Uint32Array(1))[0]! % 2147483647));
   form.set('prompt',prompt);
-  if(reference) form.set('input_image_0',new Blob([reference],{type:'image/png'}),'reference.png');
+  if (edit) {
+    form.set('input_image_0',new Blob([edit.reference],{type:'image/png'}),'reference.png');
+    if (env.LOCAL_AI) { form.set('local_theme',edit.theme); form.set('local_day',edit.day); }
+  }
   const payload=new Response(form);
   try {
     const output=await ai.run('@cf/black-forest-labs/flux-2-klein-4b',{
@@ -54,11 +57,12 @@ export async function runJob(env:IconEnv,id:string) {
     if(!rev) throw new Error('missing revision');
     const source=await imageBytes(env,job.owner,rev.source);
     const prompt = [
-      'Edit the supplied reference avatar. Preserve the subject, face, markings, silhouette, pose, framing, original colors and illustration style.',
-      `For ${job.day}, express the theme "${rev.theme}" through one small decorative detail near the edge or in the background.`,
-      'Keep the subject unobstructed and recognizable at icon size. No text.',
+      'Illustrate the same recognizable subject. Preserve facial features, distinctive markings, characteristic colors and drawing style.',
+      `For ${job.day}, show the subject taking part in this theme: "${rev.theme}". If seasonal, use the season of that date.`,
+      'Redraw the pose, clothing or held object and the setting together so the theme reads at avatar size. Keep the face clear.',
+      'Create a distinct daily illustration. No lettering or decorative frame.',
     ].join(' ');
-    const image=await saveImage(env,job.owner,await generate(env,prompt,source),true);
+    const image=await saveImage(env,job.owner,await generate(env,prompt,{reference:source,day:job.day,theme:rev.theme}),true);
     const finish=env.DB.prepare(`UPDATE jobs SET image=?,state=?,reason=NULL,lease=NULL WHERE id=? AND lease=? AND state='running'`)
       .bind(image,job.kind==='initial'?'applied':'ready',id,lease);
     const batch=[finish];

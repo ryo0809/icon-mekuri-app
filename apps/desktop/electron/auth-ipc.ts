@@ -38,7 +38,12 @@ export function registerAuth(window: BrowserWindow, entryUrl: string) {
     const timeout = AbortSignal.timeout(5 * 60_000);
     const signal = AbortSignal.any([controller.signal, timeout]);
     try {
-      const result = await login(origin, url => shell.openExternal(url), signal);
+      const result = await login(origin, url => shell.openExternal(url), signal, () => {
+        if (window.isDestroyed()) return;
+        if (window.isMinimized()) window.restore();
+        window.show();
+        window.focus();
+      });
       signal.throwIfAborted();
       session = result;
       return { ok: true };

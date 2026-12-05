@@ -8,7 +8,7 @@
     {
       "type": "Data",
       "globs": [
-        "**/fixture.png"
+        "**/fixture.png", "**/motifs.png"
       ],
       "fallthrough": true
     }

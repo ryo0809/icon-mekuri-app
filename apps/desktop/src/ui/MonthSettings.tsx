@@ -15,6 +15,7 @@ export function MonthSettings({owner,month,day,data,done,sync}:Props) {
   return <section><h2>{month} の設定</h2>
     <fieldset disabled={busy}><legend>月のテーマと元アイコン</legend>
       <label>テーマ<input maxLength={200} value={theme} onChange={e=>setTheme(e.target.value)}/></label>
+      {data.localAiWithoutQuota && <small>ローカルでは季節・行事・音楽・宇宙などの小物と風景を合成します。未対応のテーマには対象月の季節を使います。</small>}
       {source && <IconImage key={source} owner={owner} id={source} label="選択した元アイコン"/>}
       <label>元画像をアップロード<input type="file" accept="image/png,image/jpeg" onChange={e=>{
         const file=e.target.files?.[0];if(file)void run(async()=>newSource('images',new Uint8Array(await file.arrayBuffer())));

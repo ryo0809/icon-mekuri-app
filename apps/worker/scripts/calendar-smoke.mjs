@@ -52,13 +52,14 @@ try {
   const generated = await readImage(job.image);
   assert.equal(reference.width, 448);
   assert.equal(generated.width, 512);
-  const inset = (generated.width - reference.width) / 2;
-  for (let y = 0; y < reference.height; y++) {
-    const width = reference.width * 3;
-    const start = ((y + inset) * generated.width + inset) * 3;
-    assert.deepEqual(generated.data.subarray(start, start + width),
-      reference.data.subarray(y * width, (y + 1) * width), 'Daily icon must preserve the reference artwork');
-  }
+  // The face region should still resemble the source; the scene must also change inside the former frame.
+  const distance = (x,y) => {
+    const p = (y * 512 + x) * 3, q = (Math.floor(y * 448 / 512) * 448 + Math.floor(x * 448 / 512)) * 3;
+    return (Math.abs(generated.data[p]-reference.data[q]) + Math.abs(generated.data[p+1]-reference.data[q+1]) + Math.abs(generated.data[p+2]-reference.data[q+2])) / 3;
+  };
+  let changedSamples = 0, samples = 0;
+  for (let y=48; y<464; y+=4) for(let x=48; x<464; x+=4){samples++; if(distance(x,y)>18) changedSamples++;}
+  assert.ok(changedSamples / samples > 0.12, 'Daily generation must change artwork inside the frame');
   assert.equal(await env.DB.prepare('SELECT count(*) AS n FROM fingerprints').first('n'),29);
   const day=month+'-01';
   const action=async(name,body)=>alice('months/'+month+'/'+name,body);
